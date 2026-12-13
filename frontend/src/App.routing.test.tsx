@@ -161,13 +161,13 @@ describe('application routing and route protection', () => {
     renderRoute('/login', auth);
 
     expect(
-      screen.getByRole('heading', { name: 'Event Discovery' }),
+      screen.getByRole('heading', { name: 'Life happens live.' }),
     ).toBeInTheDocument();
 
     cleanup();
     renderRoute('/register', auth);
     expect(
-      screen.getByRole('heading', { name: 'Event Discovery' }),
+      screen.getByRole('heading', { name: 'Life happens live.' }),
     ).toBeInTheDocument();
   });
 

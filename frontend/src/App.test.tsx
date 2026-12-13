@@ -40,7 +40,7 @@ describe('App', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Event Discovery' }),
+      screen.getByRole('heading', { name: 'Life happens live.' }),
     ).toBeInTheDocument();
   });
 });

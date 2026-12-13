@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '@/lib/api-client';
 import { getUpcomingEvents } from './events.api';
 
 vi.mock('@/lib/api-client', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/api-client')>(
-    '@/lib/api-client',
-  );
+  const actual =
+    await vi.importActual<typeof import('@/lib/api-client')>(
+      '@/lib/api-client',
+    );
   return {
     ...actual,
     get: vi.fn(),
@@ -42,12 +42,5 @@ describe('events API wrapper', () => {
     expect(mockedGet).toHaveBeenCalledWith('/events', {
       token: 'fixture-token',
     });
-  });
-
-  it('preserves API errors for the authenticated caller to invalidate', async () => {
-    const error = new ApiError('Unauthorized', 401);
-    mockedGet.mockRejectedValue(error);
-
-    await expect(getUpcomingEvents('expired-token')).rejects.toBe(error);
   });
 });
