@@ -228,6 +228,44 @@ describe('MyBookings', () => {
     });
   });
 
+  it('shows organizer-cancellation messaging for cancelled bookings on deleted events', async () => {
+    const deletedEvent = {
+      ...futureEvent,
+      deletedAt: '2026-12-13T12:00:00.000Z',
+    };
+    mockedGetMyBookings.mockResolvedValue([
+      {
+        ...cancelledBooking,
+        event: deletedEvent,
+      },
+    ]);
+
+    renderPage();
+
+    expect(
+      await screen.findByText('Event cancelled by organizer'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows organizer-cancellation messaging for cancelled bookings on deleted events', async () => {
+    const deletedEvent = {
+      ...futureEvent,
+      deletedAt: '2026-12-13T12:00:00.000Z',
+    };
+    mockedGetMyBookings.mockResolvedValue([
+      {
+        ...cancelledBooking,
+        event: deletedEvent,
+      },
+    ]);
+
+    renderPage();
+
+    expect(
+      await screen.findByText('Event cancelled by organizer'),
+    ).toBeInTheDocument();
+  });
+
   it('shows cancellation conflict and authenticated 401 handling', async () => {
     mockedGetMyBookings.mockResolvedValue([confirmedBooking]);
     mockedCancelBooking

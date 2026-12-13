@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventCategory, Prisma } from '@prisma/client';
+import { BookingStatus, EventCategory, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MAX_PG_INT } from './events.constants';
 import { EventsService } from './events.service';
@@ -20,6 +20,9 @@ describe('EventsService', () => {
       update: jest.Mock;
       updateMany: jest.Mock;
       delete: jest.Mock;
+    };
+    booking: {
+      updateMany: jest.Mock;
     };
     $transaction: jest.Mock;
   };
@@ -54,6 +57,9 @@ describe('EventsService', () => {
         update: jest.fn(),
         updateMany: jest.fn(),
         delete: jest.fn(),
+      },
+      booking: {
+        updateMany: jest.fn(),
       },
       $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
         callback(prismaMock),
@@ -278,18 +284,72 @@ describe('EventsService', () => {
   });
 
   describe('remove', () => {
-    it('soft-deletes an existing event using deletedAt instead of physical delete', async () => {
+    it('soft-deletes an existing event and cancels all confirmed bookings atomically', async () => {
       const existing = buildEventRecord();
       const softDeleted = buildEventRecord({ deletedAt: new Date() });
-      prismaMock.event.findFirst.mockResolvedValue(existing);
       prismaMock.event.findUnique.mockResolvedValue(existing);
       prismaMock.event.update.mockResolvedValue(softDeleted);
+      prismaMock.booking.updateMany.mockResolvedValue({ count: 3 });
 
       const result = await service.remove(existing.id);
 
       expect(result.deletedAt).not.toBeNull();
       expect(prismaMock.event.delete).not.toHaveBeenCalled();
-      expect(prismaMock.event.update).toHaveBeenCalledTimes(1);
+      expect(prismaMock.event.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: existing.id, deletedAt: null },
+          data: { deletedAt: expect.any(Date) },
+        }),
+      );
+      expect(prismaMock.booking.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            eventId: existing.id,
+            status: BookingStatus.CONFIRMED,
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            cancelledAt: expect.any(Date),
+          },
+        }),
+      );
+    });
+
+    it('rolls back event deletion if confirmed booking cancellation fails', async () => {
+      const existing = buildEventRecord();
+      prismaMock.event.findUnique.mockResolvedValue(existing);
+      prismaMock.event.update.mockResolvedValue(existing);
+      prismaMock.booking.updateMany.mockRejectedValue(
+        new Error('cancellation transaction failure'),
+      );
+
+      await expect(service.remove(existing.id)).rejects.toThrow(
+        'cancellation transaction failure',
+      );
+      expect(prismaMock.booking.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves previously cancelled bookings and historical fields', async () => {
+      const existing = buildEventRecord();
+      const softDeleted = buildEventRecord({ deletedAt: new Date() });
+      prismaMock.event.findUnique.mockResolvedValue(existing);
+      prismaMock.event.update.mockResolvedValue(softDeleted);
+      prismaMock.booking.updateMany.mockResolvedValue({ count: 2 });
+
+      await service.remove(existing.id);
+
+      expect(prismaMock.booking.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: BookingStatus.CONFIRMED,
+          }),
+          data: expect.not.objectContaining({
+            tickets: expect.anything(),
+            unitPrice: expect.anything(),
+            totalPrice: expect.anything(),
+          }),
+        }),
+      );
     });
 
     it('throws NotFoundException when deleting nonexistent or already deleted event', async () => {

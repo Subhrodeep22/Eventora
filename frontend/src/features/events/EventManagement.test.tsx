@@ -317,6 +317,11 @@ describe('event management dashboard', () => {
       screen.getByRole('dialog', { name: 'Delete event' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('Midnight Echoes').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        /existing confirmed bookings will automatically be cancelled/i,
+      ),
+    ).toBeInTheDocument();
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Cancel',

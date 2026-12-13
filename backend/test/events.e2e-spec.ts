@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventCategory, Role } from '@prisma/client';
+import { BookingStatus, EventCategory, Role } from '@prisma/client';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -22,6 +22,9 @@ interface EventBody {
 }
 
 const NONEXISTENT_UUID = '00000000-0000-4000-8000-000000000000';
+const EVENT_TEST_USER_A = '00000000-0000-4000-8000-000000000041';
+const EVENT_TEST_USER_B = '00000000-0000-4000-8000-000000000042';
+const EVENT_TEST_USER_RACE = 'user-e2e-id';
 
 describe('Events (e2e)', () => {
   let app: INestApplication<App>;
@@ -61,6 +64,28 @@ describe('Events (e2e)', () => {
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
+    await prisma.user.createMany({
+      data: [
+        {
+          id: EVENT_TEST_USER_A,
+          name: 'Event Test User A',
+          email: 'event-test-user-a@example.test',
+          passwordHash: 'not-a-real-password-hash',
+        },
+        {
+          id: EVENT_TEST_USER_B,
+          name: 'Event Test User B',
+          email: 'event-test-user-b@example.test',
+          passwordHash: 'not-a-real-password-hash',
+        },
+        {
+          id: EVENT_TEST_USER_RACE,
+          name: 'Event Race User',
+          email: 'event-race-user@example.test',
+          passwordHash: 'not-a-real-password-hash',
+        },
+      ],
+    });
 
     adminToken = await jwtService.signAsync({
       sub: 'admin-e2e-id',
@@ -80,7 +105,13 @@ describe('Events (e2e)', () => {
   afterAll(async () => {
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
-    await prisma.user.deleteMany();
+    await prisma.user.deleteMany({
+      where: {
+        id: {
+          in: [EVENT_TEST_USER_A, EVENT_TEST_USER_B, EVENT_TEST_USER_RACE],
+        },
+      },
+    });
     await app.close();
   });
 
@@ -530,6 +561,125 @@ describe('Events (e2e)', () => {
         .delete(`/api/events/${created.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(404);
+    });
+
+    it('cancels confirmed bookings atomically while preserving cancelled bookings and historical data', async () => {
+      const created = await prisma.event.create({
+        data: {
+          eventCode: 'EVT-DEL-BOOKINGS',
+          name: 'Delete with bookings',
+          venue: 'Hall',
+          category: EventCategory.CONCERT,
+          startsAt: new Date(futureIso(5)),
+          ticketPrice: 25,
+          seatsAvailable: 20,
+        },
+      });
+
+      const first = await prisma.booking.create({
+        data: {
+          eventId: created.id,
+          userId: EVENT_TEST_USER_A,
+          tickets: 2,
+          unitPrice: 25,
+          totalPrice: 50,
+          status: BookingStatus.CONFIRMED,
+        },
+      });
+      const second = await prisma.booking.create({
+        data: {
+          eventId: created.id,
+          userId: EVENT_TEST_USER_B,
+          tickets: 3,
+          unitPrice: 25,
+          totalPrice: 75,
+          status: BookingStatus.CONFIRMED,
+        },
+      });
+      const existingCancellation = new Date('2026-12-12T10:00:00.000Z');
+      const previouslyCancelled = await prisma.booking.create({
+        data: {
+          eventId: created.id,
+          userId: EVENT_TEST_USER_A,
+          tickets: 4,
+          unitPrice: 25,
+          totalPrice: 100,
+          status: BookingStatus.CANCELLED,
+          cancelledAt: existingCancellation,
+        },
+      });
+
+      await request(app.getHttpServer())
+        .delete(`/api/events/${created.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      const bookings = await prisma.booking.findMany({
+        where: { eventId: created.id },
+        orderBy: { tickets: 'asc' },
+      });
+      const cancelledFirst = bookings.find(
+        (booking) => booking.id === first.id,
+      )!;
+      const cancelledSecond = bookings.find(
+        (booking) => booking.id === second.id,
+      )!;
+      const unchanged = bookings.find(
+        (booking) => booking.id === previouslyCancelled.id,
+      )!;
+
+      expect(cancelledFirst.status).toBe(BookingStatus.CANCELLED);
+      expect(cancelledFirst.cancelledAt).not.toBeNull();
+      expect(cancelledFirst.tickets).toBe(2);
+      expect(cancelledFirst.unitPrice.toString()).toBe('25.00');
+      expect(cancelledFirst.totalPrice.toString()).toBe('50.00');
+      expect(cancelledSecond.status).toBe(BookingStatus.CANCELLED);
+      expect(cancelledSecond.cancelledAt).not.toBeNull();
+      expect(unchanged.status).toBe(BookingStatus.CANCELLED);
+      expect(unchanged.cancelledAt?.toISOString()).toBe(
+        existingCancellation.toISOString(),
+      );
+      expect(unchanged.tickets).toBe(4);
+    });
+
+    it('keeps booking and deletion consistent under concurrency', async () => {
+      const created = await prisma.event.create({
+        data: {
+          eventCode: 'EVT-DEL-RACE',
+          name: 'Deletion race',
+          venue: 'Hall',
+          category: EventCategory.OTHER,
+          startsAt: new Date(futureIso(5)),
+          ticketPrice: 10,
+          seatsAvailable: 1,
+        },
+      });
+
+      const [deleteResult, bookingResult] = await Promise.all([
+        request(app.getHttpServer())
+          .delete(`/api/events/${created.id}`)
+          .set('Authorization', `Bearer ${adminToken}`),
+        request(app.getHttpServer())
+          .post(`/api/events/${created.id}/book`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send({ tickets: 1 }),
+      ]);
+
+      expect([200, 404]).toContain(deleteResult.status);
+      expect([201, 404, 409]).toContain(bookingResult.status);
+
+      const inDb = await prisma.event.findUnique({ where: { id: created.id } });
+      expect(inDb?.deletedAt).not.toBeNull();
+      const bookings = await prisma.booking.findMany({
+        where: { eventId: created.id },
+      });
+      if (bookings.length > 0) {
+        expect(
+          bookings.every(
+            (booking) => booking.status === BookingStatus.CANCELLED,
+          ),
+        ).toBe(true);
+      }
     });
 
     it('returns 404 for nonexistent event IDs on update and delete', async () => {
