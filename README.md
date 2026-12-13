@@ -337,17 +337,49 @@ Detailed command output is recorded in `reports/test-report.md`.
 - No deployment configuration or public deployment URL is included
 - No external payment or ticketing provider is integrated
 
-## Screenshots
+## Application Screenshots
 
-Screenshots are pending. They will be linked here only after assessment-compatible image files are available in the repository.
+Eventora features a responsive interface with light and dark themes, intuitive event discovery, seamless ticket booking, and a dedicated administrator dashboard.
 
-- Customer discovery: Pending
-- Ticket booking: Pending
-- My bookings: Pending
-- Administrator dashboard: Pending
-- Create/edit dialog: Pending
-- Add-seats dialog: Pending
-- Delete confirmation: Pending
+### Event Discovery
+
+Explore upcoming events, browse categories, and check real-time ticket availability.
+
+![Event Discovery](docs/screenshots/event_discovery.png)
+
+### Authentication
+
+| Login | Registration |
+| :---: | :---: |
+| ![Login](docs/screenshots/login_page.png) | ![Registration](docs/screenshots/register_page.png) |
+
+### Search and Ticket Booking
+
+Discover events using advanced filters and book tickets with live pricing and availability.
+
+| Advanced Filters | Ticket Booking |
+| :---: | :---: |
+| ![Event Filters](docs/screenshots/event_filters.png) | ![Ticket Booking](docs/screenshots/ticket_booking_dialog.png) |
+
+### My Bookings
+
+View booking history, manage confirmed tickets, and track cancellations.
+
+![My Bookings](docs/screenshots/my_bookings.png)
+
+### Administrator Dashboard
+
+Manage events, update event details, add seat inventory, and handle event cancellations from a centralized dashboard.
+
+![Administrator Dashboard](docs/screenshots/admin_dashboard.png)
+
+### Responsive Mobile Experience
+
+Eventora adapts to smaller screens, providing a consistent experience across desktop and mobile devices.
+
+<p align="center">
+  <img src="docs/screenshots/mobile_dashboard.png" alt="Mobile Dashboard" width="300" />
+</p>
 
 ## Asset and Design References
 
