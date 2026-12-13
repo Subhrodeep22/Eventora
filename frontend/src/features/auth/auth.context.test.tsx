@@ -1,5 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
-import type { PropsWithChildren } from 'react';
+import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-client';
 import { loginUser, registerUser } from './auth.api';
@@ -8,11 +7,8 @@ import {
   AuthProvider,
   useAuth,
 } from './auth.context';
-import type {
-  LoginRequest,
-  RegistrationRequest,
-  UserProfile,
-} from './auth.types';
+import type { AuthContextValue } from './auth.context';
+import type { RegistrationRequest, UserProfile } from './auth.types';
 
 vi.mock('./auth.api', () => ({
   loginUser: vi.fn(),
@@ -32,18 +28,37 @@ const user: UserProfile = {
 
 function makeJwt(exp: number): string {
   const encode = (value: object) =>
-    btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+    btoa(JSON.stringify(value))
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
+      .replace(/=+$/, '');
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: user.id, role: user.role, exp })}.signature`;
 }
 
-function wrapper({ children }: PropsWithChildren) {
-  return <AuthProvider>{children}</AuthProvider>;
-}
-
 async function initialize() {
-  const result = renderHook(() => useAuth(), { wrapper });
-  await waitFor(() => expect(result.current.isInitializing).toBe(false));
-  return result;
+  let latest: AuthContextValue | undefined;
+
+  function Probe() {
+    latest = useAuth();
+    return null;
+  }
+
+  render(
+    <AuthProvider>
+      <Probe />
+    </AuthProvider>,
+  );
+
+  await waitFor(() => expect(latest?.isInitializing).toBe(false));
+
+  return {
+    get current(): AuthContextValue {
+      if (latest === undefined) {
+        throw new Error('Auth context was not initialized');
+      }
+      return latest;
+    },
+  };
 }
 
 describe('authentication context and session management', () => {
@@ -59,7 +74,7 @@ describe('authentication context and session management', () => {
   });
 
   it('starts in an unauthenticated state', async () => {
-    const { result } = await initialize();
+    const result = await initialize();
 
     expect(result.current.user).toBeNull();
     expect(result.current.accessToken).toBeNull();
@@ -68,8 +83,11 @@ describe('authentication context and session management', () => {
 
   it('establishes authentication state after successful login', async () => {
     vi.setSystemTime(new Date('2026-12-13T10:00:00.000Z'));
-    mockedLoginUser.mockResolvedValue({ accessToken: makeJwt(1_800_000_000), user });
-    const { result } = await initialize();
+    mockedLoginUser.mockResolvedValue({
+      accessToken: makeJwt(1_800_000_000),
+      user,
+    });
+    const result = await initialize();
 
     await act(async () => {
       await result.current.login({
@@ -84,14 +102,19 @@ describe('authentication context and session management', () => {
   });
 
   it('persists the login session', async () => {
-    mockedLoginUser.mockResolvedValue({ accessToken: makeJwt(1_800_000_000), user });
-    const { result } = await initialize();
+    mockedLoginUser.mockResolvedValue({
+      accessToken: makeJwt(1_800_000_000),
+      user,
+    });
+    const result = await initialize();
 
     await act(async () => {
       await result.current.login({ email: user.email, password: 'secret' });
     });
 
-    expect(JSON.parse(localStorage.getItem(AUTH_SESSION_STORAGE_KEY) ?? 'null')).toEqual({
+    expect(
+      JSON.parse(localStorage.getItem(AUTH_SESSION_STORAGE_KEY) ?? 'null'),
+    ).toEqual({
       accessToken: makeJwt(1_800_000_000),
       user,
     });
@@ -100,7 +123,7 @@ describe('authentication context and session management', () => {
   it('propagates login API errors', async () => {
     const error = new ApiError('Invalid email or password', 401);
     mockedLoginUser.mockRejectedValue(error);
-    const { result } = await initialize();
+    const result = await initialize();
 
     await expect(
       result.current.login({ email: user.email, password: 'wrong' }),
@@ -110,7 +133,7 @@ describe('authentication context and session management', () => {
 
   it('returns a registered profile without authenticating', async () => {
     mockedRegisterUser.mockResolvedValue(user);
-    const { result } = await initialize();
+    const result = await initialize();
     const request: RegistrationRequest = {
       name: user.name,
       email: user.email,
@@ -133,7 +156,7 @@ describe('authentication context and session management', () => {
       JSON.stringify({ accessToken: makeJwt(1_800_000_000), user }),
     );
 
-    const { result } = await initialize();
+    const result = await initialize();
 
     expect(result.current.user).toEqual(user);
     expect(result.current.isAuthenticated).toBe(true);
@@ -146,7 +169,7 @@ describe('authentication context and session management', () => {
       JSON.stringify({ accessToken: makeJwt(1_700_000_000), user }),
     );
 
-    const { result } = await initialize();
+    const result = await initialize();
 
     expect(result.current.isAuthenticated).toBe(false);
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
@@ -155,7 +178,7 @@ describe('authentication context and session management', () => {
   it('rejects malformed persisted session JSON', async () => {
     localStorage.setItem(AUTH_SESSION_STORAGE_KEY, '{not-json');
 
-    const { result } = await initialize();
+    const result = await initialize();
 
     expect(result.current.isAuthenticated).toBe(false);
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
@@ -167,15 +190,18 @@ describe('authentication context and session management', () => {
       JSON.stringify({ accessToken: 'not-a-jwt', user }),
     );
 
-    const { result } = await initialize();
+    const result = await initialize();
 
     expect(result.current.isAuthenticated).toBe(false);
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
   });
 
   it('clears authentication state and storage on logout', async () => {
-    mockedLoginUser.mockResolvedValue({ accessToken: makeJwt(1_800_000_000), user });
-    const { result } = await initialize();
+    mockedLoginUser.mockResolvedValue({
+      accessToken: makeJwt(1_800_000_000),
+      user,
+    });
+    const result = await initialize();
     await act(async () => {
       await result.current.login({ email: user.email, password: 'secret' });
     });
@@ -192,8 +218,11 @@ describe('authentication context and session management', () => {
     const admin = { ...user, role: 'ADMIN' as const };
     mockedLoginUser
       .mockResolvedValueOnce({ accessToken: makeJwt(1_800_000_000), user })
-      .mockResolvedValueOnce({ accessToken: makeJwt(1_800_000_000), user: admin });
-    const { result } = await initialize();
+      .mockResolvedValueOnce({
+        accessToken: makeJwt(1_800_000_000),
+        user: admin,
+      });
+    const result = await initialize();
 
     await act(async () => {
       await result.current.login({ email: user.email, password: 'secret' });
@@ -207,16 +236,17 @@ describe('authentication context and session management', () => {
   });
 
   it('logs out when the token expires while the app remains open', async () => {
+    const result = await initialize();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-13T10:00:00.000Z'));
-    mockedLoginUser.mockResolvedValue({ accessToken: makeJwt(1_800_000_000), user });
-    const { result } = await initialize();
+    const exp = Math.floor(Date.now() / 1000) + 1;
+    mockedLoginUser.mockResolvedValue({ accessToken: makeJwt(exp), user });
 
     await act(async () => {
       await result.current.login({ email: user.email, password: 'secret' });
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1_800_000_000_000 - Date.now());
+      await vi.advanceTimersByTimeAsync(1_100);
     });
 
     expect(result.current.isAuthenticated).toBe(false);
@@ -224,8 +254,11 @@ describe('authentication context and session management', () => {
   });
 
   it('invalidates an active session after an authenticated HTTP 401', async () => {
-    mockedLoginUser.mockResolvedValue({ accessToken: makeJwt(1_800_000_000), user });
-    const { result } = await initialize();
+    mockedLoginUser.mockResolvedValue({
+      accessToken: makeJwt(1_800_000_000),
+      user,
+    });
+    const result = await initialize();
     await act(async () => {
       await result.current.login({ email: user.email, password: 'secret' });
     });
@@ -251,9 +284,12 @@ describe('authentication context and session management', () => {
       throw new DOMException('Storage unavailable', 'SecurityError');
     });
     vi.setSystemTime(new Date('2026-12-13T10:00:00.000Z'));
-    mockedLoginUser.mockResolvedValue({ accessToken: makeJwt(1_800_000_000), user });
+    mockedLoginUser.mockResolvedValue({
+      accessToken: makeJwt(1_800_000_000),
+      user,
+    });
 
-    const { result } = await initialize();
+    const result = await initialize();
 
     await expect(
       act(async () => {
