@@ -1,17 +1,21 @@
 import type { PropsWithChildren } from 'react';
 import { Link } from 'react-router-dom';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export function AuthLayout({ children }: PropsWithChildren) {
   return (
     <div className="auth-page-shell min-h-dvh bg-background lg:grid lg:h-dvh lg:grid-cols-[minmax(420px,42%)_minmax(0,58%)] lg:overflow-y-auto">
       <section className="flex min-h-dvh flex-col px-5 py-5 sm:px-8 sm:py-7 lg:min-h-0 lg:px-[clamp(2.5rem,5vw,5.5rem)] lg:py-4">
-        <Link
-          aria-label="Eventora home"
-          className="font-display text-2xl font-bold text-foreground"
-          to="/"
-        >
-          eventora<span className="text-primary">.</span>
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link
+            aria-label="Eventora home"
+            className="font-display text-2xl font-bold text-foreground"
+            to="/"
+          >
+            eventora<span className="text-primary">.</span>
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="flex flex-1 items-center lg:min-h-0">
           <div className="w-full max-w-[440px] py-8 lg:py-3">{children}</div>

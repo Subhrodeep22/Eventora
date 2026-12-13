@@ -2,6 +2,7 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/auth.context';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 function getInitials(name: string): string {
   return name
@@ -38,7 +39,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-white">
+      <header className="sticky top-0 z-40 border-b border-border bg-card">
         <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center gap-6 px-5 sm:px-8">
           <NavLink
             aria-label="Eventora home"
@@ -85,6 +86,7 @@ export function AppLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <button
               aria-expanded={accountMenuOpen}
               aria-label="Open account menu"
@@ -114,7 +116,7 @@ export function AppLayout() {
           </div>
 
           {accountMenuOpen && (
-            <div className="absolute right-[max(2rem,calc((100vw-1280px)/2))] top-[64px] w-72 border border-border bg-white p-4 shadow-md">
+            <div className="absolute right-[max(2rem,calc((100vw-1280px)/2))] top-[64px] w-72 border border-border bg-popover p-4 text-popover-foreground shadow-md">
               <p className="font-display text-base font-semibold text-[#171717]">
                 {user.name}
               </p>
@@ -136,7 +138,7 @@ export function AppLayout() {
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="border-t border-border bg-white px-5 py-3 md:hidden"
+            className="border-t border-border bg-card px-5 py-3 md:hidden"
           >
             <div className="mx-auto flex max-w-[1280px] flex-col">
               <NavLink

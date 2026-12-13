@@ -7,7 +7,22 @@
       name="description"
       content="Eventora brings people together for the moments that matter. Life happens live."
     />
-    <meta name="theme-color" content="#FAF9F6" />
+    <meta name="theme-color" content="#11110F" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('eventora-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          var themeColor = document.querySelector('meta[name="theme-color"]');
+          if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#11110F' : '#FAF9F6');
+        } catch (_) {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      })();
+    </script>
     <title>Eventora | Life happens live.</title>
   </head>
   <body>
