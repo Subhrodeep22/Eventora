@@ -6,6 +6,7 @@ import { RegistrationPage } from '@/features/auth/RegistrationPage';
 import { getSafeRedirectDestination } from '@/features/auth/redirect';
 import { AppLayout } from '@/components/shell/AppLayout';
 import { EventDiscovery } from '@/features/events/EventDiscovery';
+import { EventManagement } from '@/features/events/EventManagement';
 import { MyBookings } from '@/features/bookings/MyBookings';
 
 export { getSafeRedirectDestination };
@@ -94,14 +95,6 @@ function AdminRoute({ children }: AuthGateProps) {
   return children;
 }
 
-function EventManagementPlaceholder() {
-  return (
-    <main>
-      <h1>Event Management</h1>
-    </main>
-  );
-}
-
 function NotFoundPlaceholder() {
   return (
     <main>
@@ -143,7 +136,7 @@ export function AppRoutes() {
           path="/admin/events"
           element={
             <AdminRoute>
-              <EventManagementPlaceholder />
+              <EventManagement />
             </AdminRoute>
           }
         />

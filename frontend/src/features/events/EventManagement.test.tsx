@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,10 +100,12 @@ describe('event management dashboard', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Midnight Echoes')).toBeInTheDocument();
-    expect(screen.getByText('EVT-001')).toBeInTheDocument();
-    expect(screen.getByText('Bangalore Arena')).toBeInTheDocument();
-    expect(screen.getByText('₹1,499')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('Midnight Echoes')).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('EVT-001').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bangalore Arena').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₹1,499').length).toBeGreaterThan(0);
 
     expect(screen.getByTestId('summary-upcoming')).toHaveTextContent('3');
     expect(screen.getByTestId('summary-seats')).toHaveTextContent('60');
@@ -124,32 +126,36 @@ describe('event management dashboard', () => {
     ]);
 
     renderPage();
-    await screen.findByText('Midnight Echoes');
+    await screen.findAllByText('Midnight Echoes');
 
     const search = screen.getByRole('searchbox', { name: 'Search events' });
     await user.type(search, 'National');
 
     expect(screen.queryByText('Midnight Echoes')).not.toBeInTheDocument();
-    expect(screen.getByText('Courtside Finals')).toBeInTheDocument();
+    expect(screen.getAllByText('Courtside Finals').length).toBeGreaterThan(0);
 
     await user.clear(search);
     await user.type(search, 'EVT-001');
-    expect(screen.getByText('Midnight Echoes')).toBeInTheDocument();
+    expect(screen.getAllByText('Midnight Echoes').length).toBeGreaterThan(0);
     expect(screen.queryByText('Courtside Finals')).not.toBeInTheDocument();
   });
 
   it('shows sold-out availability and disabled mutation actions', async () => {
-    mockedGetUpcomingEvents.mockResolvedValue([
-      event({ seatsAvailable: 0 }),
-    ]);
+    mockedGetUpcomingEvents.mockResolvedValue([event({ seatsAvailable: 0 })]);
 
     renderPage();
 
-    expect(await screen.findByText('Sold out')).toBeInTheDocument();
+    expect((await screen.findAllByText('Sold out')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Create event' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Edit Midnight Echoes' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Add seats to Midnight Echoes' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Delete Midnight Echoes' })).toBeDisabled();
+    for (const name of [
+      'Edit Midnight Echoes',
+      'Add seats to Midnight Echoes',
+      'Delete Midnight Echoes',
+    ]) {
+      for (const button of screen.getAllByRole('button', { name })) {
+        expect(button).toBeDisabled();
+      }
+    }
   });
 
   it('shows a loading skeleton while the catalogue is fetched', () => {
@@ -180,10 +186,14 @@ describe('event management dashboard', () => {
 
     renderPage();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Catalog unavailable');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Catalog unavailable',
+    );
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByText('Midnight Echoes')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('Midnight Echoes')).length,
+    ).toBeGreaterThan(0);
   });
 
   it('delegates authenticated 401 errors to session invalidation', async () => {
