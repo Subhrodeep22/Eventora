@@ -1,31 +1,14 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/auth.context';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { RegistrationPage } from '@/features/auth/RegistrationPage';
+import { getSafeRedirectDestination } from '@/features/auth/redirect';
+
+export { getSafeRedirectDestination };
 
 interface AuthGateProps {
   children: ReactNode;
-}
-
-interface StateWithDestination {
-  from?: unknown;
-}
-
-export function getSafeRedirectDestination(state: unknown): string {
-  if (!state || typeof state !== 'object') {
-    return '/';
-  }
-
-  const destination = (state as StateWithDestination).from;
-  if (
-    typeof destination !== 'string' ||
-    !destination.startsWith('/') ||
-    destination.startsWith('//') ||
-    destination.includes('\\')
-  ) {
-    return '/';
-  }
-
-  return destination;
 }
 
 function LoadingAuthentication() {
@@ -108,22 +91,6 @@ function AdminRoute({ children }: AuthGateProps) {
   return children;
 }
 
-function LoginPlaceholder() {
-  return (
-    <main>
-      <h1>Login</h1>
-    </main>
-  );
-}
-
-function RegistrationPlaceholder() {
-  return (
-    <main>
-      <h1>Registration</h1>
-    </main>
-  );
-}
-
 function EventDiscoveryPlaceholder() {
   return (
     <main>
@@ -164,7 +131,7 @@ export function AppRoutes() {
         path="/login"
         element={
           <PublicOnlyRoute>
-            <LoginPlaceholder />
+            <LoginPage />
           </PublicOnlyRoute>
         }
       />
@@ -172,7 +139,7 @@ export function AppRoutes() {
         path="/register"
         element={
           <PublicOnlyRoute>
-            <RegistrationPlaceholder />
+            <RegistrationPage />
           </PublicOnlyRoute>
         }
       />

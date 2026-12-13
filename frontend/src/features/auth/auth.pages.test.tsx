@@ -28,7 +28,9 @@ function LocationProbe() {
   return <span data-testid="location">{location.pathname}</span>;
 }
 
-function renderLogin(initialEntry: string | { pathname: string; state: unknown } = '/login') {
+function renderLogin(
+  initialEntry: string | { pathname: string; state: unknown } = '/login',
+) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <LocationProbe />
@@ -58,7 +60,10 @@ describe('login and registration pages', () => {
       user: { id: 'user-1' },
     });
     const user = userEvent.setup();
-    renderLogin({ pathname: '/login', state: { from: '/my-bookings?filter=upcoming' } });
+    renderLogin({
+      pathname: '/login',
+      state: { from: '/my-bookings?filter=upcoming' },
+    });
 
     await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
     await user.type(screen.getByLabelText('Password'), 'strong-password');
@@ -70,9 +75,7 @@ describe('login and registration pages', () => {
   });
 
   it('presents failed login API errors', async () => {
-    loginMock.mockRejectedValue(
-      new ApiError('Invalid email or password', 401),
-    );
+    loginMock.mockRejectedValue(new ApiError('Invalid email or password', 401));
     const user = userEvent.setup();
     renderLogin();
 
@@ -91,7 +94,9 @@ describe('login and registration pages', () => {
 
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Enter a valid email address'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Password is required')).toBeInTheDocument();
     expect(loginMock).not.toHaveBeenCalled();
   });
@@ -112,7 +117,9 @@ describe('login and registration pages', () => {
     await user.dblClick(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(loginMock).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Signing in...' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Signing in...' }),
+    ).toBeDisabled();
     resolveLogin();
   });
 
@@ -136,7 +143,10 @@ describe('login and registration pages', () => {
     await user.type(screen.getByLabelText('Name'), 'Morgan Lee');
     await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
     await user.type(screen.getByLabelText('Password'), 'strong-password');
-    await user.type(screen.getByLabelText('Confirm password'), 'strong-password');
+    await user.type(
+      screen.getByLabelText('Confirm password'),
+      'strong-password',
+    );
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() =>
@@ -151,10 +161,15 @@ describe('login and registration pages', () => {
     await user.type(screen.getByLabelText('Name'), 'Morgan Lee');
     await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
     await user.type(screen.getByLabelText('Password'), 'strong-password');
-    await user.type(screen.getByLabelText('Confirm password'), 'different-password');
+    await user.type(
+      screen.getByLabelText('Confirm password'),
+      'different-password',
+    );
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByText('Passwords do not match')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Passwords do not match'),
+    ).toBeInTheDocument();
     expect(registerMock).not.toHaveBeenCalled();
   });
 
@@ -168,7 +183,10 @@ describe('login and registration pages', () => {
     await user.type(screen.getByLabelText('Name'), 'Morgan Lee');
     await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
     await user.type(screen.getByLabelText('Password'), 'strong-password');
-    await user.type(screen.getByLabelText('Confirm password'), 'strong-password');
+    await user.type(
+      screen.getByLabelText('Confirm password'),
+      'strong-password',
+    );
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

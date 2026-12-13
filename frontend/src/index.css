@@ -93,6 +93,20 @@
   box-sizing: border-box;
 }
 
+.auth-page-shell {
+  color-scheme: light;
+  --background: #faf9f6;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --muted: #f0efeb;
+  --muted-foreground: #5a5a57;
+  --destructive: #b42318;
+  --border: #e4e1db;
+  --input: #d6d2ca;
+  --ring: #a63d24;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;

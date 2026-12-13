@@ -73,19 +73,25 @@ function renderRoute(
 describe('application routing and route protection', () => {
   it('allows public login and registration route access', () => {
     renderRoute('/login', makeAuth());
-    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Welcome back.' }),
+    ).toBeInTheDocument();
 
     cleanup();
     renderRoute('/register', makeAuth());
     expect(
-      screen.getByRole('heading', { name: 'Registration' }),
+      screen.getByRole('heading', {
+        name: 'Your next great experience starts here.',
+      }),
     ).toBeInTheDocument();
   });
 
   it('redirects unauthenticated protected-route access to login', () => {
     renderRoute('/my-bookings', makeAuth());
 
-    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Welcome back.' }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/login');
   });
 
@@ -142,7 +148,7 @@ describe('application routing and route protection', () => {
       screen.getByRole('status', { name: 'Loading authentication' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: 'Login' }),
+      screen.queryByRole('heading', { name: 'Welcome back.' }),
     ).not.toBeInTheDocument();
   });
 
