@@ -122,7 +122,7 @@ describe('application routing and route protection', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Event Management' }),
+      screen.getByRole('heading', { name: 'Manage events' }),
     ).toBeInTheDocument();
   });
 
