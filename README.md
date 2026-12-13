@@ -27,17 +27,17 @@ Eventora is a full-stack event discovery, ticket booking, and administrator even
 
 ## Technology Stack
 
-| Area | Technology |
-| --- | --- |
-| Frontend | React 19, React Router, TypeScript, Tailwind CSS, Vite |
-| UI | Lucide React, Sonner, custom Eventora theme tokens |
-| Frontend tests | Vitest, React Testing Library |
-| Backend | NestJS, TypeScript |
-| Authentication | JWT, Passport, bcrypt |
-| Database | PostgreSQL 17 |
-| ORM | Prisma |
-| Backend tests | Jest, Supertest |
-| Local infrastructure | Docker Compose |
+| Area                 | Technology                                             |
+| -------------------- | ------------------------------------------------------ |
+| Frontend             | React 19, React Router, TypeScript, Tailwind CSS, Vite |
+| UI                   | Lucide React, Sonner, custom Eventora theme tokens     |
+| Frontend tests       | Vitest, React Testing Library                          |
+| Backend              | NestJS, TypeScript                                     |
+| Authentication       | JWT, Passport, bcrypt                                  |
+| Database             | PostgreSQL 17                                          |
+| ORM                  | Prisma                                                 |
+| Backend tests        | Jest, Supertest                                        |
+| Local infrastructure | Docker Compose                                         |
 
 ## Architecture
 
@@ -184,19 +184,19 @@ Open the Vite URL, normally `http://localhost:5173`. The backend API is normally
 
 All API routes are prefixed with `/api`.
 
-| Method | Path | Authorization | Purpose |
-| --- | --- | --- | --- |
-| POST | `/api/auth/register` | Public | Register a customer |
-| POST | `/api/auth/login` | Public | Authenticate and return a JWT |
-| GET | `/api/events` | JWT | List upcoming, non-deleted events |
-| GET | `/api/events/search` | JWT | Search upcoming, non-deleted events |
-| POST | `/api/events` | JWT + `ADMIN` | Create an event |
-| PUT | `/api/events/:id` | JWT + `ADMIN` | Update an event |
-| DELETE | `/api/events/:id` | JWT + `ADMIN` | Soft-delete an event |
-| POST | `/api/events/:id/add-seats` | JWT + `ADMIN` | Add available seats |
-| POST | `/api/events/:id/book` | JWT | Book tickets |
-| GET | `/api/bookings/me` | JWT | Retrieve the authenticated customer's bookings |
-| POST | `/api/bookings/:id/cancel` | JWT | Cancel the customer's eligible booking |
+| Method | Path                        | Authorization | Purpose                                        |
+| ------ | --------------------------- | ------------- | ---------------------------------------------- |
+| POST   | `/api/auth/register`        | Public        | Register a customer                            |
+| POST   | `/api/auth/login`           | Public        | Authenticate and return a JWT                  |
+| GET    | `/api/events`               | JWT           | List upcoming, non-deleted events              |
+| GET    | `/api/events/search`        | JWT           | Search upcoming, non-deleted events            |
+| POST   | `/api/events`               | JWT + `ADMIN` | Create an event                                |
+| PUT    | `/api/events/:id`           | JWT + `ADMIN` | Update an event                                |
+| DELETE | `/api/events/:id`           | JWT + `ADMIN` | Soft-delete an event                           |
+| POST   | `/api/events/:id/add-seats` | JWT + `ADMIN` | Add available seats                            |
+| POST   | `/api/events/:id/book`      | JWT           | Book tickets                                   |
+| GET    | `/api/bookings/me`          | JWT           | Retrieve the authenticated customer's bookings |
+| POST   | `/api/bookings/:id/cancel`  | JWT           | Cancel the customer's eligible booking         |
 
 Authentication uses bearer JWT credentials. Authorization failures preserve backend contracts through the existing NestJS guards and DTO validation.
 
@@ -261,14 +261,14 @@ The project uses behavior-first tests followed by focused implementation and gre
 
 Representative RED/GREEN commit pairs:
 
-| Feature | RED commit | GREEN commit |
-| --- | --- | --- |
-| Event discovery/search | `b776818` / `d8f87c8` | `8a1f52c` / `ab75a76` |
-| My bookings/cancellation | `45cc867` | `ccaca85` |
-| Admin dashboard | `7476709` | `06a14d0` |
-| Create/edit | `73329e5` | `5128a10` |
-| Add seats/delete | `afa24e7` | `89d55d9` |
-| Deleted-event booking regression | `fa136f4` | `dd1b1d3` |
+| Feature                          | RED commit            | GREEN commit          |
+| -------------------------------- | --------------------- | --------------------- |
+| Event discovery/search           | `b776818` / `d8f87c8` | `8a1f52c` / `ab75a76` |
+| My bookings/cancellation         | `45cc867`             | `ccaca85`             |
+| Admin dashboard                  | `7476709`             | `06a14d0`             |
+| Create/edit                      | `73329e5`             | `5128a10`             |
+| Add seats/delete                 | `afa24e7`             | `89d55d9`             |
+| Deleted-event booking regression | `fa136f4`             | `dd1b1d3`             |
 
 Manual browser testing discovered that soft deletion left existing confirmed bookings unchanged. A concrete RED commit added unit and E2E regressions, including multiple users, historical data preservation, rollback, and concurrent booking/deletion consistency. The GREEN fix made deletion and booking cancellation atomic.
 
@@ -313,16 +313,16 @@ npm run lint
 
 Actual final verification:
 
-| Check | Result |
-| --- | --- |
-| Backend unit | 53 tests passed across 8 suites |
-| Backend E2E | 58 tests passed across 6 suites |
-| Frontend | 116 tests passed across 14 suites |
-| Total | 227 tests passed across 28 suites |
-| Backend build | Passed |
-| Backend lint | Passed |
-| Frontend build | Passed |
-| Frontend lint | Passed |
+| Check          | Result                            |
+| -------------- | --------------------------------- |
+| Backend unit   | 57 tests passed across 9 suites   |
+| Backend E2E    | 58 tests passed across 6 suites   |
+| Frontend       | 116 tests passed across 14 suites |
+| Total          | 231 tests passed across 29 suites |
+| Backend build  | Passed                            |
+| Backend lint   | Passed                            |
+| Frontend build | Passed                            |
+| Frontend lint  | Passed                            |
 
 Detailed command output is recorded in `reports/test-report.md`.
 
@@ -334,7 +334,7 @@ Detailed command output is recorded in `reports/test-report.md`.
 - Mutation dialogs use the existing REST contracts; no optimistic mutation state is used
 - Event deletion is soft deletion, preserving booking and audit records
 - Existing development data can contain legacy inconsistencies, and those records are not silently rewritten
-- No deployment configuration or public deployment URL is included
+- This repository contains deployment configuration, but no public deployment URL or deployed state is claimed
 - No external payment or ticketing provider is integrated
 
 ## Application Screenshots
@@ -349,16 +349,16 @@ Explore upcoming events, browse categories, and check real-time ticket availabil
 
 ### Authentication
 
-| Login | Registration |
-| :---: | :---: |
+|                   Login                   |                    Registration                     |
+| :---------------------------------------: | :-------------------------------------------------: |
 | ![Login](docs/screenshots/login_page.png) | ![Registration](docs/screenshots/register_page.png) |
 
 ### Search and Ticket Booking
 
 Discover events using advanced filters and book tickets with live pricing and availability.
 
-| Advanced Filters | Ticket Booking |
-| :---: | :---: |
+|                   Advanced Filters                   |                        Ticket Booking                         |
+| :--------------------------------------------------: | :-----------------------------------------------------------: |
 | ![Event Filters](docs/screenshots/event_filters.png) | ![Ticket Booking](docs/screenshots/ticket_booking_dialog.png) |
 
 ### My Bookings
@@ -388,6 +388,88 @@ Eventora adapts to smaller screens, providing a consistent experience across des
 - Administrator seeding documentation: `docs/admin-seeding.md`
 - Authentication session design notes: `docs/auth-session.md`
 
+## Production Deployment
+
+### Neon PostgreSQL
+
+Create a dedicated Neon database for the hosted application. Use the Neon connection string as `DATABASE_URL` in Railway.
+
+Keep development and test databases separate:
+
+- Development: `eventora`
+- Test: a database name containing `_test`
+- Hosted assessment: a dedicated database name containing `assessment`
+- Production: use a separate database and never reuse it for demo seeding
+
+Never commit connection strings or passwords.
+
+### Railway backend
+
+Create a Railway service from this repository and set its root directory to `backend`.
+
+Use:
+
+```text
+Build command: npm install && npm run build:production
+Start command: npm run start:prod
+Health check: /health
+```
+
+`backend/railway.toml` contains the same build, start and health-check settings. `npm run start:prod` runs `prisma migrate deploy` before starting NestJS.
+
+Required Railway variables:
+
+| Variable                            | Example value                                     |
+| ----------------------------------- | ------------------------------------------------- |
+| `DATABASE_URL`                      | Neon PostgreSQL connection string                 |
+| `PORT`                              | `3000` or Railway-provided port                   |
+| `NODE_ENV`                          | `production`                                      |
+| `FRONTEND_URL`                      | `https://<your-vercel-project>.vercel.app`        |
+| `JWT_SECRET`                        | A generated long random secret                    |
+| `JWT_EXPIRES_IN`                    | `1d`                                              |
+| `ASSESSMENT_DATABASE`               | `true` only on the dedicated assessment database  |
+| `ALLOW_HOSTED_ASSESSMENT_DEMO_SEED` | `true` only during an intentional assessment seed |
+
+`FRONTEND_URL` may contain one origin or a comma-separated allowlist. CORS also retains `http://localhost:5173` only as the local fallback.
+
+### Vercel frontend
+
+Create a Vercel project with:
+
+```text
+Root Directory: frontend
+Framework Preset: Vite
+Build Command: npm run build
+Output Directory: dist
+Install Command: npm install
+```
+
+Set:
+
+```text
+VITE_API_BASE_URL=https://<your-railway-service>.railway.app/api
+```
+
+The root `vercel.json` rewrites React Router paths to `index.html`. No deployment URL is known until Vercel creates the project.
+
+### Hosted assessment demo seeding
+
+Demo seeding is disabled for normal production use. To seed only the dedicated hosted assessment database:
+
+1. Ensure `DATABASE_URL` points to a Neon database whose name contains `assessment`.
+2. Set `NODE_ENV=production`.
+3. Set `ASSESSMENT_DATABASE=true`.
+4. Set `ALLOW_HOSTED_ASSESSMENT_DEMO_SEED=true`.
+5. Run from the Railway shell or a one-off command:
+
+```bash
+cd backend && npm run seed:demo
+```
+
+Both explicit opt-ins and an assessment-like database name are required. The seed refuses production-like database names containing `prod` or `production`, refuses hosted production seeding without both opt-ins, and remains idempotent without updating existing demo-event inventory or bookings.
+
+Remove or leave disabled both hosted assessment opt-in variables after seeding. Do not point this command at a production database.
+
 ## My AI Usage
 
 Eventora used several AI-assisted tools during design and implementation:
@@ -399,5 +481,3 @@ Eventora used several AI-assisted tools during design and implementation:
 The manually implemented backend business logic was reviewed and refined by the developer, including deletion and cancellation transaction requirements. AI assistance was used to generate or adjust scaffolding and tests, but not as a substitute for manual verification. Frontend implementation, test behavior, and repeated error recovery were AI-assisted and reviewed against the running application.
 
 The deletion regression was discovered during manual integration testing. AI assistance then helped create the RED unit/E2E coverage and implement the transaction fix; the developer's reported browser/backend observation remains the source of the functional gap.
-
-No AI conversation exports or screenshots are claimed here until corresponding files exist in the repository.

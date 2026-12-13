@@ -1,8 +1,16 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 
+export function resolveCorsOrigins(frontendUrl?: string): string[] {
+  if (!frontendUrl?.trim()) return ['http://localhost:5173'];
+  return frontendUrl
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+}
+
 export function configureApp(app: INestApplication): void {
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+    origin: resolveCorsOrigins(process.env.FRONTEND_URL),
     credentials: true,
   });
 

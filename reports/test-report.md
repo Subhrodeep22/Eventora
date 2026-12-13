@@ -6,12 +6,12 @@ This report records the final repository verification commands and results obser
 
 ## Test Summary
 
-| Scope | Suites | Tests |
-| --- | ---: | ---: |
-| Backend unit | 8 | 53 |
-| Backend E2E | 6 | 58 |
-| Frontend | 14 | 116 |
-| Total | 28 | 227 |
+| Scope        | Suites | Tests |
+| ------------ | -----: | ----: |
+| Backend unit |      9 |    57 |
+| Backend E2E  |      6 |    58 |
+| Frontend     |     14 |   116 |
+| Total        |     29 |   231 |
 
 ## Backend Unit Tests
 
@@ -25,10 +25,10 @@ npm test -- --runInBand
 Observed result:
 
 ```text
-Test Suites: 8 passed, 8 total
-Tests:       53 passed, 53 total
+Test Suites: 9 passed, 9 total
+Tests:       57 passed, 57 total
 Snapshots:   0 total
-Time:        7.941 s
+Time:        8.921 s
 ```
 
 ## Backend E2E Tests
@@ -160,3 +160,16 @@ A read-only development-database check found one existing confirmed booking agai
 - Event `deletedAt`: present
 
 This legacy record was not modified by the verification process.
+
+## Deployment Configuration Verification
+
+The following deployment guards were validated in focused unit tests:
+
+- Backend CORS accepts the configured frontend URL.
+- Backend CORS supports a comma-separated frontend allowlist.
+- Backend CORS retains a local frontend fallback.
+- Hosted demo seeding requires both explicit assessment opt-ins.
+- Hosted demo seeding requires an assessment-like database name.
+- Production-like database names remain refused.
+
+These focused deployment tests passed: 9 tests across 2 suites.
