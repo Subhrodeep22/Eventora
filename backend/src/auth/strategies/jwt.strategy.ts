@@ -1,6 +1,7 @@
-import { Injectable, NotImplementedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
+import { Role } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import {
   AuthenticatedUser,
@@ -18,7 +19,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   validate(payload: JwtPayload): AuthenticatedUser {
-    void payload;
-    throw new NotImplementedException('JwtStrategy is not implemented yet');
+    if (
+      !payload ||
+      typeof payload.sub !== 'string' ||
+      payload.sub.length === 0 ||
+      !Object.values(Role).includes(payload.role)
+    ) {
+      throw new UnauthorizedException('Invalid token payload');
+    }
+
+    return {
+      userId: payload.sub,
+      role: payload.role,
+    };
   }
 }
