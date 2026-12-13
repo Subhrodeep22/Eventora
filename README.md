@@ -1,5 +1,10 @@
 # Eventora
 
+## Live Demo
+
+- [Open Eventora](https://eventora-navy.vercel.app/)
+- [Backend health check](https://eventora-backend-production-0320b8e1.up.railway.app/health)
+
 Eventora is a full-stack event discovery, ticket booking, and administrator event management application. It provides customers with event search, authenticated booking and cancellation, while administrators manage the catalogue, seat inventory, and event lifecycle.
 
 ## Features
@@ -334,7 +339,7 @@ Detailed command output is recorded in `reports/test-report.md`.
 - Mutation dialogs use the existing REST contracts; no optimistic mutation state is used
 - Event deletion is soft deletion, preserving booking and audit records
 - Existing development data can contain legacy inconsistencies, and those records are not silently rewritten
-- This repository contains deployment configuration, but no public deployment URL or deployed state is claimed
+- Live frontend and backend URLs are documented above; ongoing external availability depends on the Vercel and Railway services
 - No external payment or ticketing provider is integrated
 
 ## Application Screenshots
@@ -392,7 +397,7 @@ Eventora adapts to smaller screens, providing a consistent experience across des
 
 ### Neon PostgreSQL
 
-Create a dedicated Neon database for the hosted application. Use the Neon connection string as `DATABASE_URL` in Railway.
+The assessment database is hosted in Neon as `eventora_assessment`. Use its connection string as `DATABASE_URL` in Railway; never commit the connection string.
 
 Keep development and test databases separate:
 
@@ -410,7 +415,9 @@ Create a Railway service from this repository and set its root directory to `bac
 Use:
 
 ```text
+Live backend: https://eventora-backend-production-0320b8e1.up.railway.app
 Node.js: 22.x (from backend/.nvmrc and package.json engines)
+Root directory: backend
 Build command: npm install --include=dev && npm run build:production
 Start command: npm run start:prod
 Health check: /health
@@ -425,7 +432,7 @@ Required Railway variables:
 | `DATABASE_URL`                      | Neon PostgreSQL connection string                 |
 | `PORT`                              | `3000` or Railway-provided port                   |
 | `NODE_ENV`                          | `production`                                      |
-| `FRONTEND_URL`                      | `https://<your-vercel-project>.vercel.app`        |
+| `FRONTEND_URL`                      | `https://eventora-navy.vercel.app`                |
 | `JWT_SECRET`                        | A generated long random secret                    |
 | `JWT_EXPIRES_IN`                    | `1d`                                              |
 | `ASSESSMENT_DATABASE`               | `true` only on the dedicated assessment database  |
@@ -438,6 +445,7 @@ Required Railway variables:
 Create a Vercel project with:
 
 ```text
+Live frontend: https://eventora-navy.vercel.app
 Root Directory: frontend
 Framework Preset: Vite
 Build Command: npm run build
@@ -448,10 +456,10 @@ Install Command: npm install
 Set:
 
 ```text
-VITE_API_BASE_URL=https://<your-railway-service>.railway.app/api
+VITE_API_BASE_URL=https://eventora-backend-production-0320b8e1.up.railway.app/api
 ```
 
-The root `vercel.json` rewrites React Router paths to `index.html`. No deployment URL is known until Vercel creates the project.
+The root `vercel.json` rewrites React Router paths to `index.html`.
 
 ### Hosted assessment demo seeding
 
@@ -477,7 +485,7 @@ Eventora used several AI-assisted tools during design and implementation:
 
 - **Google Antigravity:** Used as an available workspace/agent orchestration context for repository investigation and task execution where the environment exposed that tooling. It did not independently define product requirements or perform a separate production deployment.
 - **GitHub Copilot:** Used extensively for AI-assisted coding, test drafting, implementation scaffolding, local debugging, code review suggestions and iterative RED/GREEN test cycles. The developer selected and integrated changes and performed manual browser/backend verification.
-- **ChatGPT:** Used for planning, code review, TDD checkpoints, implementation reasoning, documentation drafting and debugging guidance. Commit bodies include the ChatGPT co-author trailer where that assistance was used in the generated change workflow.
+- **ChatGPT:** Used for planning, code review, TDD checkpoints, implementation reasoning, documentation drafting and debugging guidance. Commit bodies include the ChatGPT co-author trailer where that assistance was used in the generated change workflow. [Public shared conversation record](https://chatgpt.com/share/6b1ea855-5098-83ec-bf69-b9fa1218fec4)
 
 The manually implemented backend business logic was reviewed and refined by the developer, including deletion and cancellation transaction requirements. AI assistance was used to generate or adjust scaffolding and tests, but not as a substitute for manual verification. Frontend implementation, test behavior, and repeated error recovery were AI-assisted and reviewed against the running application.
 

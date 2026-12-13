@@ -122,7 +122,8 @@ Result: Exit code `0`; no frontend lint findings remained.
   - `backend/.env.example`
   - `backend/.env.test.example`
   - `frontend/.env.example`
-- No deployment or public production URL was used or claimed.
+- Public live URLs are separately documented in `README.md`.
+- The live frontend returned an Eventora sign-in page and the live backend `/health` endpoint returned `{"status":"ok"}` during this submission audit.
 
 ## Key TDD Evidence
 
