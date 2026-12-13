@@ -84,7 +84,7 @@ Eventora/
 
 ## Prerequisites
 
-- Node.js 20 or newer
+- Node.js 22
 - npm
 - Docker Desktop or an existing PostgreSQL installation
 - Git
@@ -410,12 +410,13 @@ Create a Railway service from this repository and set its root directory to `bac
 Use:
 
 ```text
-Build command: npm install && npm run build:production
+Node.js: 22.x (from backend/.nvmrc and package.json engines)
+Build command: npm ci --include=dev && npm run build:production
 Start command: npm run start:prod
 Health check: /health
 ```
 
-`backend/railway.toml` contains the same build, start and health-check settings. `npm run start:prod` runs `prisma migrate deploy` before starting NestJS.
+`backend/railway.toml` contains the same build, start and health-check settings. The build installs development dependencies explicitly so the Nest CLI is available even when `NODE_ENV=production`. `npm run start:prod` runs `prisma migrate deploy` before starting NestJS.
 
 Required Railway variables:
 
