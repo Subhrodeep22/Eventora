@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type PropsWithChildren,
+} from 'react';
 
 export type Theme = 'light' | 'dark';
 
@@ -28,8 +34,13 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
 
-    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    themeColor?.setAttribute('content', theme === 'dark' ? '#11110f' : '#faf9f6');
+    const themeColor = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    themeColor?.setAttribute(
+      'content',
+      theme === 'dark' ? '#11110f' : '#faf9f6',
+    );
 
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -59,7 +70,8 @@ export function useTheme(): ThemeContextValue {
     return context;
   }
 
-  const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  const theme =
+    document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   const setTheme = (nextTheme: Theme) => {
     document.documentElement.dataset.theme = nextTheme;
     document.documentElement.style.colorScheme = nextTheme;

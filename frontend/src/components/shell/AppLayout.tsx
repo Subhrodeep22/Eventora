@@ -43,7 +43,7 @@ export function AppLayout() {
         <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center gap-6 px-5 sm:px-8">
           <NavLink
             aria-label="Eventora home"
-            className="shrink-0 font-display text-xl font-bold text-[#171717]"
+            className="shrink-0 font-display text-xl font-bold text-foreground"
             to="/"
             onClick={closeMobileMenu}
           >
@@ -90,7 +90,7 @@ export function AppLayout() {
             <button
               aria-expanded={accountMenuOpen}
               aria-label="Open account menu"
-              className="hidden size-10 items-center justify-center rounded-full border border-border bg-card text-sm font-bold text-[#171717] md:grid"
+              className="hidden size-10 items-center justify-center rounded-full border border-border bg-card text-sm font-bold text-foreground md:grid"
               onClick={() => setAccountMenuOpen((open) => !open)}
               type="button"
             >
@@ -103,7 +103,7 @@ export function AppLayout() {
                   ? 'Close navigation menu'
                   : 'Open navigation menu'
               }
-              className="grid size-11 place-items-center text-[#171717] md:hidden"
+              className="grid size-11 place-items-center text-foreground md:hidden"
               onClick={() => setMobileMenuOpen((open) => !open)}
               type="button"
             >
@@ -117,15 +117,15 @@ export function AppLayout() {
 
           {accountMenuOpen && (
             <div className="absolute right-[max(2rem,calc((100vw-1280px)/2))] top-[64px] w-72 border border-border bg-popover p-4 text-popover-foreground shadow-md">
-              <p className="font-display text-base font-semibold text-[#171717]">
+              <p className="font-display text-base font-semibold text-foreground">
                 {user.name}
               </p>
-              <p className="mt-1 truncate text-sm text-[#5a5a57]">
+              <p className="mt-1 truncate text-sm text-muted-foreground">
                 {user.email}
               </p>
               <div className="my-3 h-px bg-border" />
               <button
-                className="h-10 w-full text-left text-sm font-semibold text-[#171717] hover:text-primary"
+                className="h-10 w-full text-left text-sm font-semibold text-foreground hover:text-primary"
                 onClick={handleLogout}
                 type="button"
               >
@@ -174,7 +174,7 @@ export function AppLayout() {
                 </NavLink>
               )}
               <button
-                className="h-11 border-t border-border text-left text-sm font-semibold text-[#171717]"
+                className="h-11 border-t border-border text-left text-sm font-semibold text-foreground"
                 onClick={handleLogout}
                 type="button"
               >
@@ -193,7 +193,7 @@ export function AppLayout() {
 
       <footer className="border-t border-border bg-background">
         <div className="mx-auto flex min-h-14 w-full max-w-[1280px] items-center px-5 sm:px-8">
-          <span className="font-display text-sm font-bold text-[#171717]">
+          <span className="font-display text-sm font-bold text-foreground">
             eventora<span className="text-primary">.</span>
           </span>
         </div>

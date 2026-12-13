@@ -16,7 +16,11 @@
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
           var themeColor = document.querySelector('meta[name="theme-color"]');
-          if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#11110F' : '#FAF9F6');
+          if (themeColor)
+            themeColor.setAttribute(
+              'content',
+              theme === 'dark' ? '#11110F' : '#FAF9F6',
+            );
         } catch (_) {
           document.documentElement.dataset.theme = 'dark';
           document.documentElement.style.colorScheme = 'dark';

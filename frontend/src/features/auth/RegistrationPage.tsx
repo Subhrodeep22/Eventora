@@ -109,7 +109,7 @@ export function RegistrationPage() {
     <AuthLayout>
       <div className="mb-4 lg:mb-3">
         <p className="mb-2 text-sm font-semibold text-primary">Join Eventora</p>
-        <h1 className="font-display text-4xl font-semibold leading-[1.08] text-[#171717] lg:text-[40px]">
+        <h1 className="font-display text-4xl font-semibold leading-[1.08] text-foreground lg:text-[40px]">
           Make memories. Start here.
         </h1>
         <p className="mt-2 max-w-[44ch] text-base leading-6 text-[#5a5a57]">
@@ -186,7 +186,7 @@ export function RegistrationPage() {
               )}
             </button>
           </div>
-          <p className="text-sm leading-5 text-[#5a5a57]">
+          <p className="text-sm leading-5 text-muted-foreground">
             Use at least 8 characters.
           </p>
           {errors.password && (

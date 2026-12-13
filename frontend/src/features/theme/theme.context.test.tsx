@@ -39,7 +39,9 @@ describe('theme system', () => {
       </ThemeProvider>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Switch to light theme' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Switch to light theme' }),
+    );
 
     expect(screen.getByLabelText('Current theme')).toHaveTextContent('light');
     expect(document.documentElement.dataset.theme).toBe('light');
@@ -70,7 +72,9 @@ describe('theme system', () => {
     );
 
     await act(async () => {
-      await user.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
+      await user.click(
+        screen.getByRole('button', { name: 'Switch to dark theme' }),
+      );
     });
 
     expect(document.documentElement.dataset.theme).toBe('dark');

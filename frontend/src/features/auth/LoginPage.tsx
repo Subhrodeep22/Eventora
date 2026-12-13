@@ -83,10 +83,10 @@ export function LoginPage() {
     <AuthLayout>
       <div className="mb-5 lg:mb-4">
         <p className="mb-2 text-sm font-semibold text-primary">Eventora</p>
-        <h1 className="font-display text-4xl font-semibold leading-tight text-[#171717] lg:text-[40px]">
+        <h1 className="font-display text-4xl font-semibold leading-tight text-foreground lg:text-[40px]">
           Welcome back.
         </h1>
-        <p className="mt-2 max-w-[40ch] text-base leading-6 text-[#5a5a57]">
+        <p className="mt-2 max-w-[40ch] text-base leading-6 text-muted-foreground">
           Sign in to discover your next unforgettable experience.
         </p>
       </div>

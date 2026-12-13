@@ -79,7 +79,7 @@ describe('event discovery homepage', () => {
     renderPage();
 
     expect(
-      screen.getByRole('heading', { name: 'Life happens live.' }),
+      screen.getByRole('heading', { name: 'Less scrolling. More living.' }),
     ).toBeInTheDocument();
     expect(
       screen.getByText('Discover experiences worth showing up for.'),
@@ -110,7 +110,7 @@ describe('event discovery homepage', () => {
     renderPage();
 
     expect(await screen.findByText('42 seats available')).toBeInTheDocument();
-    expect(screen.getByText('Sold out')).toBeInTheDocument();
+    expect(screen.getAllByText('Sold out')).toHaveLength(2);
   });
 
   it('shows a loading state while events are fetched', () => {
