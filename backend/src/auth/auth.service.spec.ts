@@ -328,5 +328,26 @@ describe('AuthService', () => {
       expect(missingUserError).toBeInstanceOf(UnauthorizedException);
       expect(wrongPasswordError!.message).toBe(missingUserError!.message);
     });
+
+    it('rejects passwords exceeding bcrypt 72-byte limit including a valid 72-byte prefix with appended suffix', async () => {
+      const seventyTwoBytePassword = 'a'.repeat(72);
+      const seventyTwoByteHash = await bcrypt.hash(seventyTwoBytePassword, 10);
+      prismaMock.user.findUnique.mockResolvedValue({
+        id: 'user-uuid-1',
+        name: 'Alice Johnson',
+        email: 'alice@example.com',
+        passwordHash: seventyTwoByteHash,
+        role: Role.USER,
+        createdAt: storedCreatedAt,
+        updatedAt: storedCreatedAt,
+      });
+
+      await expect(
+        authService.login({
+          email: 'alice@example.com',
+          password: `${seventyTwoBytePassword}suffix`,
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
   });
 });

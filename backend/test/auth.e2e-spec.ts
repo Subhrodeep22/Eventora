@@ -258,5 +258,24 @@ describe('Auth (e2e)', () => {
         })
         .expect(400);
     });
+
+    it('rejects login when password exceeds bcrypt 72-byte limit even with valid 72-byte prefix', async () => {
+      const seventyTwoBytePassword = 'a'.repeat(72);
+      await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send({
+          ...validPayload,
+          password: seventyTwoBytePassword,
+        })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({
+          email: validPayload.email,
+          password: `${seventyTwoBytePassword}suffix`,
+        })
+        .expect(401);
+    });
   });
 });
