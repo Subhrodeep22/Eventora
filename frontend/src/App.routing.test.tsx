@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -51,9 +51,7 @@ function renderRoute(
   }
 
   function Fixture({ children }: PropsWithChildren) {
-    return (
-      <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
-    );
+    return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
   }
 
   render(
@@ -77,8 +75,11 @@ describe('application routing and route protection', () => {
     renderRoute('/login', makeAuth());
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
 
+    cleanup();
     renderRoute('/register', makeAuth());
-    expect(screen.getByRole('heading', { name: 'Registration' })).toBeInDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Registration' }),
+    ).toBeInTheDocument();
   });
 
   it('redirects unauthenticated protected-route access to login', () => {
@@ -140,7 +141,9 @@ describe('application routing and route protection', () => {
     expect(
       screen.getByRole('status', { name: 'Loading authentication' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Login' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Login' }),
+    ).not.toBeInTheDocument();
   });
 
   it('redirects authenticated users away from login and registration', () => {
@@ -155,6 +158,7 @@ describe('application routing and route protection', () => {
       screen.getByRole('heading', { name: 'Event Discovery' }),
     ).toBeInTheDocument();
 
+    cleanup();
     renderRoute('/register', auth);
     expect(
       screen.getByRole('heading', { name: 'Event Discovery' }),
@@ -166,10 +170,14 @@ describe('application routing and route protection', () => {
       from: '/my-bookings?filter=upcoming',
     });
 
-    expect(getSafeRedirectDestination({
-      from: '/my-bookings?filter=upcoming',
-    })).toBe('/my-bookings?filter=upcoming');
-    expect(getSafeRedirectDestination({ from: 'https://evil.example' })).toBe('/');
+    expect(
+      getSafeRedirectDestination({
+        from: '/my-bookings?filter=upcoming',
+      }),
+    ).toBe('/my-bookings?filter=upcoming');
+    expect(getSafeRedirectDestination({ from: 'https://evil.example' })).toBe(
+      '/',
+    );
     expect(getSafeRedirectDestination({ from: '//evil.example' })).toBe('/');
   });
 
