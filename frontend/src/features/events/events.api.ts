@@ -1,4 +1,4 @@
-import { get, post, put } from '@/lib/api-client';
+import { del, get, post, put } from '@/lib/api-client';
 import type {
   CreateEventRequest,
   EventSearchFilters,
@@ -66,4 +66,23 @@ export function updateEvent(
   return put<EventSummary, UpdateEventRequest>(`/events/${eventId}`, request, {
     token: accessToken,
   });
+}
+
+export function addEventSeats(
+  accessToken: string,
+  eventId: string,
+  seats: number,
+): Promise<EventSummary> {
+  return post<EventSummary, { seats: number }>(
+    `/events/${eventId}/add-seats`,
+    { seats },
+    { token: accessToken },
+  );
+}
+
+export function deleteEvent(
+  accessToken: string,
+  eventId: string,
+): Promise<void> {
+  return del<void>(`/events/${eventId}`, { token: accessToken });
 }

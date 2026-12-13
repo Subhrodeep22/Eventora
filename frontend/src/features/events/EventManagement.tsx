@@ -18,6 +18,8 @@ import { ApiError } from '@/lib/api-client';
 import { getUpcomingEvents } from './events.api';
 import type { EventSummary } from './event.types';
 import { EventFormDialog } from './EventFormDialog';
+import { AddSeatsDialog } from './AddSeatsDialog';
+import { DeleteEventDialog } from './DeleteEventDialog';
 
 const categoryLabels: Record<EventSummary['category'], string> = {
   CONCERT: 'Concert',
@@ -114,20 +116,6 @@ function LoadingSkeleton() {
   );
 }
 
-function unavailableAction(title: string, label: string, icon: ReactNode) {
-  return (
-    <button
-      aria-label={label}
-      className="grid size-9 place-items-center border border-border text-muted-foreground disabled:cursor-not-allowed disabled:opacity-45"
-      disabled
-      title={`${title} - available in a later step`}
-      type="button"
-    >
-      {icon}
-    </button>
-  );
-}
-
 export function EventManagement() {
   const { accessToken, handleAuthenticatedRequestFailure } = useAuth();
   const [events, setEvents] = useState<EventSummary[]>([]);
@@ -138,6 +126,10 @@ export function EventManagement() {
   const [formDialog, setFormDialog] = useState<
     { mode: 'create' } | { mode: 'edit'; event: EventSummary } | null
   >(null);
+  const [inventoryDialog, setInventoryDialog] = useState<EventSummary | null>(
+    null,
+  );
+  const [deleteDialog, setDeleteDialog] = useState<EventSummary | null>(null);
 
   useEffect(() => {
     if (!accessToken) {
@@ -384,16 +376,24 @@ export function EventManagement() {
                                 >
                                   <Pencil aria-hidden="true" />
                                 </button>
-                                {unavailableAction(
-                                  'Add seats',
-                                  `Add seats to ${event.name}`,
-                                  <TicketPlus aria-hidden="true" />,
-                                )}
-                                {unavailableAction(
-                                  'Delete',
-                                  `Delete ${event.name}`,
-                                  <Trash2 aria-hidden="true" />,
-                                )}
+                                <button
+                                  aria-label={`Add seats to ${event.name}`}
+                                  className="grid size-9 place-items-center border border-border text-foreground hover:border-primary hover:text-primary"
+                                  onClick={() => setInventoryDialog(event)}
+                                  title="Add seats"
+                                  type="button"
+                                >
+                                  <TicketPlus aria-hidden="true" />
+                                </button>
+                                <button
+                                  aria-label={`Delete ${event.name}`}
+                                  className="grid size-9 place-items-center border border-border text-destructive hover:border-destructive"
+                                  onClick={() => setDeleteDialog(event)}
+                                  title="Delete event"
+                                  type="button"
+                                >
+                                  <Trash2 aria-hidden="true" />
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -478,16 +478,24 @@ export function EventManagement() {
                           >
                             <Pencil aria-hidden="true" />
                           </button>
-                          {unavailableAction(
-                            'Add seats',
-                            `Add seats to ${event.name}`,
-                            <TicketPlus aria-hidden="true" />,
-                          )}
-                          {unavailableAction(
-                            'Delete',
-                            `Delete ${event.name}`,
-                            <Trash2 aria-hidden="true" />,
-                          )}
+                          <button
+                            aria-label={`Add seats to ${event.name}`}
+                            className="grid size-9 place-items-center border border-border text-foreground hover:border-primary hover:text-primary"
+                            onClick={() => setInventoryDialog(event)}
+                            title="Add seats"
+                            type="button"
+                          >
+                            <TicketPlus aria-hidden="true" />
+                          </button>
+                          <button
+                            aria-label={`Delete ${event.name}`}
+                            className="grid size-9 place-items-center border border-border text-destructive hover:border-destructive"
+                            onClick={() => setDeleteDialog(event)}
+                            title="Delete event"
+                            type="button"
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </button>
                         </div>
                       </article>
                     );
@@ -497,6 +505,32 @@ export function EventManagement() {
             )}
           </section>
         </>
+      )}
+
+      {inventoryDialog && (
+        <AddSeatsDialog
+          event={inventoryDialog}
+          onClose={() => setInventoryDialog(null)}
+          onSuccess={(updatedEvent) => {
+            setInventoryDialog(null);
+            setReloadKey((key) => key + 1);
+            toast.success(
+              `${updatedEvent.name} now has ${updatedEvent.seatsAvailable} available seats.`,
+            );
+          }}
+        />
+      )}
+
+      {deleteDialog && (
+        <DeleteEventDialog
+          event={deleteDialog}
+          onClose={() => setDeleteDialog(null)}
+          onSuccess={(deletedEvent) => {
+            setDeleteDialog(null);
+            setReloadKey((key) => key + 1);
+            toast.success(`Event "${deletedEvent.name}" deleted.`);
+          }}
+        />
       )}
 
       {formDialog && (

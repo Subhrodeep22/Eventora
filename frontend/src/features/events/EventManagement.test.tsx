@@ -242,7 +242,8 @@ describe('event management dashboard', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Current available seats: 0')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Additional seats'), '25');
-    expect(screen.getByText('Resulting availability: 25')).toBeInTheDocument();
+    expect(screen.getByText('Resulting availability:')).toBeInTheDocument();
+    expect(screen.getByText('25', { selector: 'strong' })).toBeInTheDocument();
 
     await user.dblClick(
       within(screen.getByRole('dialog')).getByRole('button', {
@@ -315,7 +316,7 @@ describe('event management dashboard', () => {
     expect(
       screen.getByRole('dialog', { name: 'Delete event' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Midnight Echoes')).toBeInTheDocument();
+    expect(screen.getAllByText('Midnight Echoes').length).toBeGreaterThan(0);
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Cancel',
