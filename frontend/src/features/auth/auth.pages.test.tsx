@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -168,8 +168,12 @@ describe('login and registration pages', () => {
 
     await user.type(screen.getByLabelText('Name'), 'Morgan Lee');
     await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
-    await user.type(screen.getByLabelText('Password'), 'a'.repeat(129));
-    await user.type(screen.getByLabelText('Confirm password'), 'a'.repeat(129));
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'a'.repeat(129) },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'a'.repeat(129) },
+    });
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(
@@ -185,8 +189,12 @@ describe('login and registration pages', () => {
 
     await user.type(screen.getByLabelText('Name'), 'Morgan Lee');
     await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
-    await user.type(screen.getByLabelText('Password'), 'a'.repeat(73));
-    await user.type(screen.getByLabelText('Confirm password'), 'a'.repeat(73));
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'a'.repeat(73) },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'a'.repeat(73) },
+    });
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(

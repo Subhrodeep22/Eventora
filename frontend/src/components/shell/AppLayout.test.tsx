@@ -11,9 +11,9 @@ const authState = vi.hoisted(() => ({
 }));
 
 vi.mock('@/features/auth/auth.context', async () => {
-  const actual = await vi.importActual<typeof import('@/features/auth/auth.context')>(
-    '@/features/auth/auth.context',
-  );
+  const actual = await vi.importActual<
+    typeof import('@/features/auth/auth.context')
+  >('@/features/auth/auth.context');
   return {
     ...actual,
     useAuth: () => authState.value,
@@ -58,18 +58,9 @@ function renderLayout(initialEntry = '/', auth = makeAuth()) {
       <LocationProbe />
       <Routes>
         <Route element={<AppLayout />}>
-          <Route
-            index
-            element={<h1>Event Discovery</h1>}
-          />
-          <Route
-            path="my-bookings"
-            element={<h1>My Bookings</h1>}
-          />
-          <Route
-            path="admin/events"
-            element={<h1>Event Management</h1>}
-          />
+          <Route index element={<h1>Event Discovery</h1>} />
+          <Route path="my-bookings" element={<h1>My Bookings</h1>} />
+          <Route path="admin/events" element={<h1>Event Management</h1>} />
           <Route path="login" element={<h1>Login</h1>} />
         </Route>
       </Routes>
@@ -85,25 +76,44 @@ describe('authenticated application shell', () => {
   it('renders desktop navigation and links to the expected routes', () => {
     renderLayout('/');
 
-    expect(screen.getByRole('link', { name: 'Eventora home' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'My Bookings' })).toHaveAttribute('href', '/my-bookings');
+    expect(screen.getByRole('link', { name: 'Eventora home' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(screen.getByRole('link', { name: 'My Bookings' })).toHaveAttribute(
+      'href',
+      '/my-bookings',
+    );
   });
 
   it('marks the active route and supports bookings navigation', async () => {
     const browser = userEvent.setup();
     renderLayout('/');
 
-    expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await browser.click(screen.getByRole('link', { name: 'My Bookings' }));
 
-    expect(screen.getByRole('heading', { name: 'My Bookings' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'My Bookings' })).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('heading', { name: 'My Bookings' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My Bookings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it('shows Manage Events only for administrators', () => {
     renderLayout('/');
-    expect(screen.queryByRole('link', { name: 'Manage Events' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Manage Events' }),
+    ).not.toBeInTheDocument();
 
     cleanup();
     renderLayout('/', makeAuth({ user: admin, isAdmin: true }));
@@ -117,7 +127,9 @@ describe('authenticated application shell', () => {
     const browser = userEvent.setup();
     renderLayout('/');
 
-    await browser.click(screen.getByRole('button', { name: 'Open account menu' }));
+    await browser.click(
+      screen.getByRole('button', { name: 'Open account menu' }),
+    );
 
     expect(screen.getByText('Morgan Lee')).toBeInTheDocument();
     expect(screen.getByText('morgan@example.com')).toBeInTheDocument();
@@ -129,7 +141,9 @@ describe('authenticated application shell', () => {
     const logout = vi.fn();
     renderLayout('/', makeAuth({ logout }));
 
-    await browser.click(screen.getByRole('button', { name: 'Open account menu' }));
+    await browser.click(
+      screen.getByRole('button', { name: 'Open account menu' }),
+    );
     await browser.click(screen.getByRole('button', { name: 'Log out' }));
 
     expect(logout).toHaveBeenCalledTimes(1);
@@ -142,11 +156,19 @@ describe('authenticated application shell', () => {
 
     const toggle = screen.getByRole('button', { name: 'Open navigation menu' });
     await browser.click(toggle);
-    expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', { name: 'Mobile navigation' }),
+    ).toBeInTheDocument();
 
-    await browser.click(screen.getByRole('link', { name: 'My Bookings mobile' }));
+    await browser.click(
+      screen.getByRole('link', { name: 'My Bookings mobile' }),
+    );
 
-    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'My Bookings' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'Mobile navigation' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'My Bookings' }),
+    ).toBeInTheDocument();
   });
 });

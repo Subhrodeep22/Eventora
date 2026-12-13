@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/auth.context';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegistrationPage } from '@/features/auth/RegistrationPage';
 import { getSafeRedirectDestination } from '@/features/auth/redirect';
+import { AppLayout } from '@/components/shell/AppLayout';
 
 export { getSafeRedirectDestination };
 
@@ -144,29 +145,23 @@ export function AppRoutes() {
         }
       />
       <Route
-        path="/"
         element={
           <ProtectedRoute>
-            <EventDiscoveryPlaceholder />
+            <AppLayout />
           </ProtectedRoute>
         }
-      />
-      <Route
-        path="/my-bookings"
-        element={
-          <ProtectedRoute>
-            <MyBookingsPlaceholder />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/events"
-        element={
-          <AdminRoute>
-            <EventManagementPlaceholder />
-          </AdminRoute>
-        }
-      />
+      >
+        <Route index element={<EventDiscoveryPlaceholder />} />
+        <Route path="/my-bookings" element={<MyBookingsPlaceholder />} />
+        <Route
+          path="/admin/events"
+          element={
+            <AdminRoute>
+              <EventManagementPlaceholder />
+            </AdminRoute>
+          }
+        />
+      </Route>
       <Route path="*" element={<NotFoundPlaceholder />} />
     </Routes>
   );
