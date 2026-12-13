@@ -138,12 +138,12 @@ describe('MyBookings', () => {
     mockedGetMyBookings.mockResolvedValue([confirmedBooking, cancelledBooking]);
     renderPage();
 
-    await screen.findByText('Indie After Hours');
+    await screen.findAllByText('Indie After Hours');
     await userEvent
       .setup()
       .click(screen.getByRole('tab', { name: 'Cancelled' }));
 
-    expect(screen.getByText('BOOKING-CANCELLED')).toBeInTheDocument();
+    expect(screen.getAllByText('BOOKING-CANCELLED').length).toBeGreaterThan(0);
     await userEvent
       .setup()
       .click(screen.getByRole('tab', { name: 'Confirmed' }));

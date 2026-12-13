@@ -6,6 +6,7 @@ import { RegistrationPage } from '@/features/auth/RegistrationPage';
 import { getSafeRedirectDestination } from '@/features/auth/redirect';
 import { AppLayout } from '@/components/shell/AppLayout';
 import { EventDiscovery } from '@/features/events/EventDiscovery';
+import { MyBookings } from '@/features/bookings/MyBookings';
 
 export { getSafeRedirectDestination };
 
@@ -93,14 +94,6 @@ function AdminRoute({ children }: AuthGateProps) {
   return children;
 }
 
-function MyBookingsPlaceholder() {
-  return (
-    <main>
-      <h1>My Bookings</h1>
-    </main>
-  );
-}
-
 function EventManagementPlaceholder() {
   return (
     <main>
@@ -145,7 +138,7 @@ export function AppRoutes() {
         }
       >
         <Route index element={<EventDiscovery />} />
-        <Route path="/my-bookings" element={<MyBookingsPlaceholder />} />
+        <Route path="/my-bookings" element={<MyBookings />} />
         <Route
           path="/admin/events"
           element={
