@@ -1,8 +1,45 @@
 import { EventCategory, Prisma, PrismaClient } from '@prisma/client';
-import { buildDemoEvents, DEMO_EVENT_CODES, seedDemoEvents } from './seed-demo';
+import {
+  assertDemoSeedDatabase,
+  buildDemoEvents,
+  DEMO_EVENT_CODES,
+  seedDemoEvents,
+} from './seed-demo';
 
 describe('seedDemoEvents', () => {
   const now = new Date('2026-12-13T10:00:00.000Z');
+
+  it('allows hosted assessment seeding only with both explicit opt-ins', () => {
+    expect(() =>
+      assertDemoSeedDatabase({
+        NODE_ENV: 'production',
+        DATABASE_URL:
+          'postgresql://user:pass@host/neon_assessment?sslmode=require',
+        ASSESSMENT_DATABASE: 'true',
+        ALLOW_HOSTED_ASSESSMENT_DEMO_SEED: 'true',
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      assertDemoSeedDatabase({
+        NODE_ENV: 'production',
+        DATABASE_URL:
+          'postgresql://user:pass@host/neon_assessment?sslmode=require',
+        ASSESSMENT_DATABASE: 'false',
+        ALLOW_HOSTED_ASSESSMENT_DEMO_SEED: 'true',
+      }),
+    ).toThrow(/dedicated hosted assessment database/i);
+
+    expect(() =>
+      assertDemoSeedDatabase({
+        NODE_ENV: 'production',
+        DATABASE_URL:
+          'postgresql://user:pass@host/neon_production?sslmode=require',
+        ASSESSMENT_DATABASE: 'true',
+        ALLOW_HOSTED_ASSESSMENT_DEMO_SEED: 'true',
+      }),
+    ).toThrow(/production-like database/i);
+  });
 
   it('builds 12 deterministic future demo events across all categories', () => {
     const events = buildDemoEvents(now);
