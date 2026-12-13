@@ -4,15 +4,14 @@ import type {
   RegistrationRequest,
   UserProfile,
 } from './auth.types';
+import { post } from '@/lib/api-client';
 
 export function registerUser(
   request: RegistrationRequest,
 ): Promise<UserProfile> {
-  void request;
-  return Promise.reject(new Error('Registration API is not implemented'));
+  return post<UserProfile, RegistrationRequest>('/auth/register', request);
 }
 
 export function loginUser(request: LoginRequest): Promise<LoginResponse> {
-  void request;
-  return Promise.reject(new Error('Login API is not implemented'));
+  return post<LoginResponse, LoginRequest>('/auth/login', request);
 }
