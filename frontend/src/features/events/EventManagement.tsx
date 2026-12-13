@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 import {
   Armchair,
   CalendarDays,
@@ -16,6 +17,7 @@ import { useAuth } from '@/features/auth/auth.context';
 import { ApiError } from '@/lib/api-client';
 import { getUpcomingEvents } from './events.api';
 import type { EventSummary } from './event.types';
+import { EventFormDialog } from './EventFormDialog';
 
 const categoryLabels: Record<EventSummary['category'], string> = {
   CONCERT: 'Concert',
@@ -133,6 +135,9 @@ export function EventManagement() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [formDialog, setFormDialog] = useState<
+    { mode: 'create' } | { mode: 'edit'; event: EventSummary } | null
+  >(null);
 
   useEffect(() => {
     if (!accessToken) {
@@ -208,9 +213,8 @@ export function EventManagement() {
         </div>
         <button
           aria-label="Create event"
-          className="inline-flex h-11 items-center justify-center gap-2 border border-border bg-muted px-4 text-sm font-bold text-muted-foreground disabled:cursor-not-allowed"
-          disabled
-          title="Create event - available in a later step"
+          className="inline-flex h-11 items-center justify-center gap-2 border border-primary bg-primary px-4 text-sm font-bold text-primary-foreground"
+          onClick={() => setFormDialog({ mode: 'create' })}
           type="button"
         >
           <Plus aria-hidden="true" />
@@ -369,11 +373,17 @@ export function EventManagement() {
                             </td>
                             <td className="px-4 py-4">
                               <div className="flex justify-end gap-1.5">
-                                {unavailableAction(
-                                  'Edit',
-                                  `Edit ${event.name}`,
-                                  <Pencil aria-hidden="true" />,
-                                )}
+                                <button
+                                  aria-label={`Edit ${event.name}`}
+                                  className="grid size-9 place-items-center border border-border text-foreground hover:border-primary hover:text-primary"
+                                  onClick={() =>
+                                    setFormDialog({ mode: 'edit', event })
+                                  }
+                                  title="Edit event"
+                                  type="button"
+                                >
+                                  <Pencil aria-hidden="true" />
+                                </button>
                                 {unavailableAction(
                                   'Add seats',
                                   `Add seats to ${event.name}`,
@@ -457,11 +467,17 @@ export function EventManagement() {
                           </div>
                         </dl>
                         <div className="mt-4 flex gap-2">
-                          {unavailableAction(
-                            'Edit',
-                            `Edit ${event.name}`,
-                            <Pencil aria-hidden="true" />,
-                          )}
+                          <button
+                            aria-label={`Edit ${event.name}`}
+                            className="grid size-9 place-items-center border border-border text-foreground hover:border-primary hover:text-primary"
+                            onClick={() =>
+                              setFormDialog({ mode: 'edit', event })
+                            }
+                            title="Edit event"
+                            type="button"
+                          >
+                            <Pencil aria-hidden="true" />
+                          </button>
                           {unavailableAction(
                             'Add seats',
                             `Add seats to ${event.name}`,
@@ -481,6 +497,23 @@ export function EventManagement() {
             )}
           </section>
         </>
+      )}
+
+      {formDialog && (
+        <EventFormDialog
+          event={formDialog.mode === 'edit' ? formDialog.event : undefined}
+          mode={formDialog.mode}
+          onClose={() => setFormDialog(null)}
+          onSuccess={(savedEvent) => {
+            setFormDialog(null);
+            setReloadKey((key) => key + 1);
+            toast.success(
+              formDialog.mode === 'create'
+                ? `Event "${savedEvent.name}" created.`
+                : `Event "${savedEvent.name}" updated.`,
+            );
+          }}
+        />
       )}
     </main>
   );

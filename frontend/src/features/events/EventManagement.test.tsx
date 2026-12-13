@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -230,7 +230,9 @@ describe('event management dashboard', () => {
       screen.getByRole('dialog', { name: 'Create event' }),
     ).toBeInTheDocument();
     await user.click(
-      screen.getByRole('button', { name: 'Create event', hidden: true }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Create event',
+      }),
     );
 
     expect(screen.getByText('Event code is required')).toBeInTheDocument();
@@ -271,7 +273,9 @@ describe('event management dashboard', () => {
     await user.clear(screen.getByLabelText('Initial available seats'));
     await user.type(screen.getByLabelText('Initial available seats'), '0');
     await user.click(
-      screen.getByRole('button', { name: 'Create event', hidden: true }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Create event',
+      }),
     );
 
     expect(mockedCreateEvent).toHaveBeenCalledWith(
@@ -322,7 +326,9 @@ describe('event management dashboard', () => {
     await user.clear(screen.getByLabelText('Ticket price'));
     await user.type(screen.getByLabelText('Ticket price'), '1299.50');
     await user.click(
-      screen.getByRole('button', { name: 'Save changes', hidden: true }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Save changes',
+      }),
     );
 
     expect(mockedUpdateEvent).toHaveBeenCalledWith(
@@ -351,7 +357,9 @@ describe('event management dashboard', () => {
       '2027-02-20T18:00',
     );
     await user.click(
-      screen.getByRole('button', { name: 'Create event', hidden: true }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Create event',
+      }),
     );
 
     expect(
@@ -388,14 +396,15 @@ describe('event management dashboard', () => {
       '2027-03-20T18:00',
     );
 
-    const submit = screen.getByRole('button', {
+    const submit = within(screen.getByRole('dialog')).getByRole('button', {
       name: 'Create event',
-      hidden: true,
     });
     await user.dblClick(submit);
 
     expect(mockedCreateEvent).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('Slow Fixture')).toBeInTheDocument();
+    expect((await screen.findAllByText('Slow Fixture')).length).toBeGreaterThan(
+      0,
+    );
     expect(
       screen.getByRole('searchbox', { name: 'Search events' }),
     ).toHaveValue('Fixture');
@@ -422,7 +431,9 @@ describe('event management dashboard', () => {
       '2027-04-20T18:00',
     );
     await user.click(
-      screen.getByRole('button', { name: 'Create event', hidden: true }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Create event',
+      }),
     );
 
     expect(await screen.findByText('Unauthorized')).toBeInTheDocument();

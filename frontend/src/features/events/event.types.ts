@@ -24,3 +24,22 @@ export interface EventSummary {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface CreateEventRequest {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startsAt: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export interface UpdateEventRequest {
+  eventCode?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  startsAt?: string;
+  ticketPrice?: number;
+}

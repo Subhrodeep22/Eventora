@@ -1,5 +1,10 @@
-import { get } from '@/lib/api-client';
-import type { EventSearchFilters, EventSummary } from './event.types';
+import { get, post, put } from '@/lib/api-client';
+import type {
+  CreateEventRequest,
+  EventSearchFilters,
+  EventSummary,
+  UpdateEventRequest,
+} from './event.types';
 
 export function buildEventSearchParams(
   filters: EventSearchFilters,
@@ -42,4 +47,23 @@ export function getUpcomingEvents(
   accessToken: string,
 ): Promise<EventSummary[]> {
   return get<EventSummary[]>('/events', { token: accessToken });
+}
+
+export function createEvent(
+  accessToken: string,
+  request: CreateEventRequest,
+): Promise<EventSummary> {
+  return post<EventSummary, CreateEventRequest>('/events', request, {
+    token: accessToken,
+  });
+}
+
+export function updateEvent(
+  accessToken: string,
+  eventId: string,
+  request: UpdateEventRequest,
+): Promise<EventSummary> {
+  return put<EventSummary, UpdateEventRequest>(`/events/${eventId}`, request, {
+    token: accessToken,
+  });
 }
