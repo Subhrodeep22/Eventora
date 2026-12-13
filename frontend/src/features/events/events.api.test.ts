@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  addEventSeats,
   buildEventSearchParams,
   createEvent,
+  deleteEvent,
   getUpcomingEvents,
   searchUpcomingEvents,
   updateEvent,
@@ -17,20 +19,24 @@ vi.mock('@/lib/api-client', async () => {
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
+    del: vi.fn(),
   };
 });
 
-import { get, post, put } from '@/lib/api-client';
+import { del, get, post, put } from '@/lib/api-client';
 
 const mockedGet = vi.mocked(get);
 const mockedPost = vi.mocked(post);
 const mockedPut = vi.mocked(put);
+const mockedDel = vi.mocked(del);
 
 describe('events API wrapper', () => {
   beforeEach(() => {
     mockedGet.mockReset();
     mockedPost.mockReset();
     mockedPut.mockReset();
+    mockedDel.mockReset();
+    mockedDel.mockReset();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -138,6 +144,42 @@ describe('events API wrapper', () => {
       expect.not.objectContaining({ seatsAvailable: expect.anything() }),
       { token: 'fixture-token' },
     );
+  });
+
+  it('posts additional seats with the bearer token', async () => {
+    const updated = {
+      id: 'event-1',
+      eventCode: 'EVT-1',
+      name: 'Midnight Echoes',
+      venue: 'Bangalore Arena',
+      category: 'CONCERT' as const,
+      startsAt: '2026-12-31T20:00:00.000Z',
+      ticketPrice: '1499.00',
+      seatsAvailable: 15,
+      deletedAt: null,
+      createdAt: '2026-12-13T10:00:00.000Z',
+      updatedAt: '2026-12-13T10:00:00.000Z',
+    };
+    mockedPost.mockResolvedValue(updated);
+
+    await expect(
+      addEventSeats('fixture-token', 'event-1', 15),
+    ).resolves.toEqual(updated);
+    expect(mockedPost).toHaveBeenCalledWith(
+      '/events/event-1/add-seats',
+      { seats: 15 },
+      { token: 'fixture-token' },
+    );
+  });
+
+  it('deletes an event with the bearer token', async () => {
+    mockedDel.mockResolvedValue(undefined);
+
+    await deleteEvent('fixture-token', 'event-1');
+
+    expect(mockedDel).toHaveBeenCalledWith('/events/event-1', {
+      token: 'fixture-token',
+    });
   });
 
   it('requests upcoming events with the explicit bearer token', async () => {

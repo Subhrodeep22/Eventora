@@ -20,13 +20,23 @@ vi.mock('./events.api', () => ({
   getUpcomingEvents: vi.fn(),
   createEvent: vi.fn(),
   updateEvent: vi.fn(),
+  addEventSeats: vi.fn(),
+  deleteEvent: vi.fn(),
 }));
 
-import { createEvent, getUpcomingEvents, updateEvent } from './events.api';
+import {
+  addEventSeats,
+  createEvent,
+  deleteEvent,
+  getUpcomingEvents,
+  updateEvent,
+} from './events.api';
 
 const mockedGetUpcomingEvents = vi.mocked(getUpcomingEvents);
 const mockedCreateEvent = vi.mocked(createEvent);
 const mockedUpdateEvent = vi.mocked(updateEvent);
+const mockedAddEventSeats = vi.mocked(addEventSeats);
+const mockedDeleteEvent = vi.mocked(deleteEvent);
 
 const adminAuth: AuthContextValue = {
   user: {
@@ -78,6 +88,10 @@ describe('event management dashboard', () => {
     mockedGetUpcomingEvents.mockReset();
     mockedCreateEvent.mockReset();
     mockedUpdateEvent.mockReset();
+    mockedAddEventSeats.mockReset();
+    mockedDeleteEvent.mockReset();
+    mockedAddEventSeats.mockReset();
+    mockedDeleteEvent.mockReset();
     vi.mocked(adminAuth.handleAuthenticatedRequestFailure).mockReset();
   });
 
@@ -163,7 +177,7 @@ describe('event management dashboard', () => {
       'Delete Midnight Echoes',
     ]) {
       for (const button of screen.getAllByRole('button', { name })) {
-        expect(button).toBeDisabled();
+        expect(button).toBeEnabled();
       }
     }
   });
@@ -204,6 +218,170 @@ describe('event management dashboard', () => {
     expect(
       (await screen.findAllByText('Midnight Echoes')).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('shows inventory preview and supports add seats on a sold-out event', async () => {
+    const user = userEvent.setup();
+    const soldOut = event({ seatsAvailable: 0 });
+    const updated = event({ seatsAvailable: 25 });
+    mockedGetUpcomingEvents
+      .mockResolvedValueOnce([soldOut])
+      .mockResolvedValueOnce([updated]);
+    mockedAddEventSeats.mockResolvedValue(updated);
+    renderPage();
+    await screen.findAllByText('Sold out');
+
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Add seats to Midnight Echoes',
+      })[0],
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: 'Add seats' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Current available seats: 0')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Additional seats'), '25');
+    expect(screen.getByText('Resulting availability: 25')).toBeInTheDocument();
+
+    await user.dblClick(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Confirm add seats',
+      }),
+    );
+
+    expect(mockedAddEventSeats).toHaveBeenCalledTimes(1);
+    expect(mockedAddEventSeats).toHaveBeenCalledWith(
+      'fixture-token',
+      'event-1',
+      25,
+    );
+    expect((await screen.findAllByText('25')).length).toBeGreaterThan(0);
+  });
+
+  it('validates additional seats and preserves a recoverable input', async () => {
+    const user = userEvent.setup();
+    mockedGetUpcomingEvents.mockResolvedValue([event({ seatsAvailable: 42 })]);
+    mockedAddEventSeats.mockRejectedValue(
+      new ApiError('Seat count would exceed the maximum allowed value', 400),
+    );
+    renderPage();
+    await screen.findAllByText('Midnight Echoes');
+
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Add seats to Midnight Echoes',
+      })[0],
+    );
+    const input = screen.getByLabelText('Additional seats');
+    await user.type(input, '1.5');
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Confirm add seats',
+      }),
+    );
+
+    expect(
+      screen.getByText('Additional seats must be a positive whole number'),
+    ).toBeInTheDocument();
+
+    await user.clear(input);
+    await user.type(input, '2147483647');
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Confirm add seats',
+      }),
+    );
+
+    expect(
+      screen.getByText('Additional seats exceed the inventory limit'),
+    ).toBeInTheDocument();
+    expect(input).toHaveValue(2147483647);
+  });
+
+  it('confirms deletion, dismisses, and refreshes after successful deletion', async () => {
+    const user = userEvent.setup();
+    mockedGetUpcomingEvents
+      .mockResolvedValueOnce([event()])
+      .mockResolvedValueOnce([]);
+    mockedDeleteEvent.mockResolvedValue(undefined);
+    renderPage();
+    await screen.findAllByText('Midnight Echoes');
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'Delete Midnight Echoes' })[0],
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: 'Delete event' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Midnight Echoes')).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Cancel',
+      }),
+    );
+    expect(
+      screen.queryByRole('dialog', { name: 'Delete event' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'Delete Midnight Echoes' })[0],
+    );
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Delete event',
+      }),
+    );
+
+    expect(mockedDeleteEvent).toHaveBeenCalledWith('fixture-token', 'event-1');
+    expect(await screen.findByText('No upcoming events')).toBeInTheDocument();
+  });
+
+  it('handles delete 401 and add-seats 404 errors', async () => {
+    const user = userEvent.setup();
+    mockedGetUpcomingEvents.mockResolvedValue([event()]);
+    mockedDeleteEvent.mockRejectedValue(new ApiError('Unauthorized', 401));
+    mockedAddEventSeats.mockRejectedValue(new ApiError('Event not found', 404));
+    renderPage();
+    await screen.findAllByText('Midnight Echoes');
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'Delete Midnight Echoes' })[0],
+    );
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Delete event',
+      }),
+    );
+
+    expect(await screen.findByText('Unauthorized')).toBeInTheDocument();
+    expect(adminAuth.handleAuthenticatedRequestFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 401 }),
+    );
+
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Cancel',
+      }),
+    );
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Add seats to Midnight Echoes',
+      })[0],
+    );
+    await user.type(screen.getByLabelText('Additional seats'), '10');
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Confirm add seats',
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        'The event could not be found. Refresh and try again.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('delegates authenticated 401 errors to session invalidation', async () => {
