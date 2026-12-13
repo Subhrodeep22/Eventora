@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildEventSearchParams,
+  createEvent,
   getUpcomingEvents,
   searchUpcomingEvents,
+  updateEvent,
 } from './events.api';
 
 vi.mock('@/lib/api-client', async () => {
@@ -13,15 +15,23 @@ vi.mock('@/lib/api-client', async () => {
   return {
     ...actual,
     get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
   };
 });
 
-import { get } from '@/lib/api-client';
+import { get, post, put } from '@/lib/api-client';
 
 const mockedGet = vi.mocked(get);
+const mockedPost = vi.mocked(post);
+const mockedPut = vi.mocked(put);
 
 describe('events API wrapper', () => {
-  beforeEach(() => mockedGet.mockReset());
+  beforeEach(() => {
+    mockedGet.mockReset();
+    mockedPost.mockReset();
+    mockedPut.mockReset();
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('serializes only non-empty backend search parameters', () => {
@@ -64,6 +74,69 @@ describe('events API wrapper', () => {
         token: 'fixture-token',
         signal: controller.signal,
       }),
+    );
+  });
+
+  it('posts a complete event creation payload with the bearer token', async () => {
+    const created = {
+      id: 'event-created',
+      eventCode: 'EVT-ZERO',
+      name: 'Community Open Day',
+      venue: 'Civic Hall',
+      category: 'OTHER' as const,
+      startsAt: '2027-01-20T10:30:00.000Z',
+      ticketPrice: '0.00',
+      seatsAvailable: 0,
+      deletedAt: null,
+      createdAt: '2026-12-13T10:00:00.000Z',
+      updatedAt: '2026-12-13T10:00:00.000Z',
+    };
+    mockedPost.mockResolvedValue(created);
+
+    await expect(
+      createEvent('fixture-token', {
+        eventCode: 'EVT-ZERO',
+        name: 'Community Open Day',
+        venue: 'Civic Hall',
+        category: 'OTHER',
+        startsAt: '2027-01-20T10:30:00.000Z',
+        ticketPrice: 0,
+        seatsAvailable: 0,
+      }),
+    ).resolves.toEqual(created);
+    expect(mockedPost).toHaveBeenCalledWith(
+      '/events',
+      expect.objectContaining({ ticketPrice: 0, seatsAvailable: 0 }),
+      { token: 'fixture-token' },
+    );
+  });
+
+  it('puts an inventory-free update payload with the bearer token', async () => {
+    const updated = {
+      id: 'event-1',
+      eventCode: 'EVT-1',
+      name: 'Midnight Echoes XL',
+      venue: 'Bangalore Arena',
+      category: 'CONCERT' as const,
+      startsAt: '2026-12-31T20:00:00.000Z',
+      ticketPrice: '1299.50',
+      seatsAvailable: 42,
+      deletedAt: null,
+      createdAt: '2026-12-13T10:00:00.000Z',
+      updatedAt: '2026-12-13T10:00:00.000Z',
+    };
+    mockedPut.mockResolvedValue(updated);
+
+    await expect(
+      updateEvent('fixture-token', 'event-1', {
+        name: 'Midnight Echoes XL',
+        ticketPrice: 1299.5,
+      }),
+    ).resolves.toEqual(updated);
+    expect(mockedPut).toHaveBeenCalledWith(
+      '/events/event-1',
+      expect.not.objectContaining({ seatsAvailable: expect.anything() }),
+      { token: 'fixture-token' },
     );
   });
 

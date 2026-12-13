@@ -18,11 +18,15 @@ vi.mock('@/features/auth/auth.context', () => ({
 
 vi.mock('./events.api', () => ({
   getUpcomingEvents: vi.fn(),
+  createEvent: vi.fn(),
+  updateEvent: vi.fn(),
 }));
 
-import { getUpcomingEvents } from './events.api';
+import { createEvent, getUpcomingEvents, updateEvent } from './events.api';
 
 const mockedGetUpcomingEvents = vi.mocked(getUpcomingEvents);
+const mockedCreateEvent = vi.mocked(createEvent);
+const mockedUpdateEvent = vi.mocked(updateEvent);
 
 const adminAuth: AuthContextValue = {
   user: {
@@ -72,6 +76,8 @@ function renderPage() {
 describe('event management dashboard', () => {
   beforeEach(() => {
     mockedGetUpcomingEvents.mockReset();
+    mockedCreateEvent.mockReset();
+    mockedUpdateEvent.mockReset();
     vi.mocked(adminAuth.handleAuthenticatedRequestFailure).mockReset();
   });
 
@@ -146,9 +152,13 @@ describe('event management dashboard', () => {
     renderPage();
 
     expect((await screen.findAllByText('Sold out')).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Create event' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create event' })).toBeEnabled();
+    for (const button of screen.getAllByRole('button', {
+      name: 'Edit Midnight Echoes',
+    })) {
+      expect(button).toBeEnabled();
+    }
     for (const name of [
-      'Edit Midnight Echoes',
       'Add seats to Midnight Echoes',
       'Delete Midnight Echoes',
     ]) {
@@ -203,6 +213,219 @@ describe('event management dashboard', () => {
     renderPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unauthorized');
+    expect(adminAuth.handleAuthenticatedRequestFailure).toHaveBeenCalledWith(
+      unauthorized,
+    );
+  });
+
+  it('opens the create form and validates required fields', async () => {
+    const user = userEvent.setup();
+    mockedGetUpcomingEvents.mockResolvedValue([]);
+    renderPage();
+    await screen.findByText('No upcoming events');
+
+    await user.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Create event' }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Create event', hidden: true }),
+    );
+
+    expect(screen.getByText('Event code is required')).toBeInTheDocument();
+    expect(screen.getByText('Event name is required')).toBeInTheDocument();
+    expect(screen.getByText('Venue is required')).toBeInTheDocument();
+  });
+
+  it('creates an authenticated event with ISO timestamp and zero values', async () => {
+    const user = userEvent.setup();
+    const created = event({
+      id: 'event-created',
+      eventCode: 'EVT-ZERO',
+      name: 'Community Open Day',
+      venue: 'Civic Hall',
+      category: 'OTHER',
+      startsAt: '2027-01-20T10:30:00.000Z',
+      ticketPrice: '0',
+      seatsAvailable: 0,
+    });
+    mockedGetUpcomingEvents
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([created]);
+    mockedCreateEvent.mockResolvedValue(created);
+    renderPage();
+    await screen.findByText('No upcoming events');
+
+    await user.click(screen.getByRole('button', { name: 'Create event' }));
+    await user.type(screen.getByLabelText('Unique event code'), 'EVT-ZERO');
+    await user.type(screen.getByLabelText('Event name'), 'Community Open Day');
+    await user.type(screen.getByLabelText('Venue'), 'Civic Hall');
+    await user.selectOptions(screen.getByLabelText('Category'), 'OTHER');
+    await user.type(
+      screen.getByLabelText('Event date and time'),
+      '2027-01-20T10:30',
+    );
+    await user.clear(screen.getByLabelText('Ticket price'));
+    await user.type(screen.getByLabelText('Ticket price'), '0');
+    await user.clear(screen.getByLabelText('Initial available seats'));
+    await user.type(screen.getByLabelText('Initial available seats'), '0');
+    await user.click(
+      screen.getByRole('button', { name: 'Create event', hidden: true }),
+    );
+
+    expect(mockedCreateEvent).toHaveBeenCalledWith(
+      'fixture-token',
+      expect.objectContaining({
+        eventCode: 'EVT-ZERO',
+        name: 'Community Open Day',
+        venue: 'Civic Hall',
+        category: 'OTHER',
+        startsAt: expect.any(String),
+        ticketPrice: 0,
+        seatsAvailable: 0,
+      }),
+    );
+    expect(await screen.findAllByText('Community Open Day')).not.toHaveLength(
+      0,
+    );
+  });
+
+  it('prepopulates edit values and updates without inventory', async () => {
+    const user = userEvent.setup();
+    mockedGetUpcomingEvents
+      .mockResolvedValueOnce([event()])
+      .mockResolvedValueOnce([
+        event({ name: 'Midnight Echoes XL', ticketPrice: '1299.50' }),
+      ]);
+    mockedUpdateEvent.mockResolvedValue(
+      event({ name: 'Midnight Echoes XL', ticketPrice: '1299.50' }),
+    );
+    renderPage();
+    await screen.findAllByText('Midnight Echoes');
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'Edit Midnight Echoes' })[0],
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: 'Edit event' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Unique event code')).toHaveValue('EVT-001');
+    expect(screen.getByLabelText('Event name')).toHaveValue('Midnight Echoes');
+    expect(
+      screen.queryByLabelText('Initial available seats'),
+    ).not.toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText('Event name'));
+    await user.type(screen.getByLabelText('Event name'), 'Midnight Echoes XL');
+    await user.clear(screen.getByLabelText('Ticket price'));
+    await user.type(screen.getByLabelText('Ticket price'), '1299.50');
+    await user.click(
+      screen.getByRole('button', { name: 'Save changes', hidden: true }),
+    );
+
+    expect(mockedUpdateEvent).toHaveBeenCalledWith(
+      'fixture-token',
+      'event-1',
+      expect.not.objectContaining({ seatsAvailable: expect.anything() }),
+    );
+  });
+
+  it('shows duplicate event code errors and preserves form values', async () => {
+    const user = userEvent.setup();
+    mockedGetUpcomingEvents.mockResolvedValue([]);
+    mockedCreateEvent.mockRejectedValue(
+      new ApiError('Event code already exists', 409),
+    );
+    renderPage();
+    await screen.findByText('No upcoming events');
+
+    await user.click(screen.getByRole('button', { name: 'Create event' }));
+    await user.type(screen.getByLabelText('Unique event code'), 'EVT-DUP');
+    await user.type(screen.getByLabelText('Event name'), 'Duplicate Fixture');
+    await user.type(screen.getByLabelText('Venue'), 'Test Venue');
+    await user.selectOptions(screen.getByLabelText('Category'), 'CONCERT');
+    await user.type(
+      screen.getByLabelText('Event date and time'),
+      '2027-02-20T18:00',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Create event', hidden: true }),
+    );
+
+    expect(
+      await screen.findByText('This event code is already in use'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Event name')).toHaveValue(
+      'Duplicate Fixture',
+    );
+  });
+
+  it('prevents duplicate submissions and refreshes preserved search state', async () => {
+    const user = userEvent.setup();
+    const created = event({ eventCode: 'EVT-SLOW', name: 'Slow Fixture' });
+    mockedGetUpcomingEvents
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([created]);
+    mockedCreateEvent.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(created), 100)),
+    );
+    renderPage();
+    await screen.findByText('No upcoming events');
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Search events' }),
+      'Fixture',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create event' }));
+    await user.type(screen.getByLabelText('Unique event code'), 'EVT-SLOW');
+    await user.type(screen.getByLabelText('Event name'), 'Slow Fixture');
+    await user.type(screen.getByLabelText('Venue'), 'Test Venue');
+    await user.selectOptions(screen.getByLabelText('Category'), 'CONCERT');
+    await user.type(
+      screen.getByLabelText('Event date and time'),
+      '2027-03-20T18:00',
+    );
+
+    const submit = screen.getByRole('button', {
+      name: 'Create event',
+      hidden: true,
+    });
+    await user.dblClick(submit);
+
+    expect(mockedCreateEvent).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Slow Fixture')).toBeInTheDocument();
+    expect(
+      screen.getByRole('searchbox', { name: 'Search events' }),
+    ).toHaveValue('Fixture');
+  });
+
+  it('delegates create 401 failures to session invalidation', async () => {
+    const user = userEvent.setup();
+    const unauthorized = new ApiError('Unauthorized', 401);
+    mockedGetUpcomingEvents.mockResolvedValue([]);
+    mockedCreateEvent.mockRejectedValue(unauthorized);
+    renderPage();
+    await screen.findByText('No upcoming events');
+
+    await user.click(screen.getByRole('button', { name: 'Create event' }));
+    await user.type(screen.getByLabelText('Unique event code'), 'EVT-401');
+    await user.type(
+      screen.getByLabelText('Event name'),
+      'Unauthorized Fixture',
+    );
+    await user.type(screen.getByLabelText('Venue'), 'Test Venue');
+    await user.selectOptions(screen.getByLabelText('Category'), 'CONCERT');
+    await user.type(
+      screen.getByLabelText('Event date and time'),
+      '2027-04-20T18:00',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Create event', hidden: true }),
+    );
+
+    expect(await screen.findByText('Unauthorized')).toBeInTheDocument();
     expect(adminAuth.handleAuthenticatedRequestFailure).toHaveBeenCalledWith(
       unauthorized,
     );
