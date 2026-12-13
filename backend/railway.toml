@@ -1,6 +1,6 @@
 [build]
 builder = "NIXPACKS"
-buildCommand = "npm ci --include=dev && npm run build:production"
+buildCommand = "npm install --include=dev && npm run build:production"
 
 [deploy]
 startCommand = "npm run start:prod"

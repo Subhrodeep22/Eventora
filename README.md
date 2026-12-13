@@ -411,7 +411,7 @@ Use:
 
 ```text
 Node.js: 22.x (from backend/.nvmrc and package.json engines)
-Build command: npm ci --include=dev && npm run build:production
+Build command: npm install --include=dev && npm run build:production
 Start command: npm run start:prod
 Health check: /health
 ```
