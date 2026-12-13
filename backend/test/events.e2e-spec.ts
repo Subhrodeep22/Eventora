@@ -631,8 +631,8 @@ describe('Events (e2e)', () => {
       expect(cancelledFirst.status).toBe(BookingStatus.CANCELLED);
       expect(cancelledFirst.cancelledAt).not.toBeNull();
       expect(cancelledFirst.tickets).toBe(2);
-      expect(cancelledFirst.unitPrice.toString()).toBe('25.00');
-      expect(cancelledFirst.totalPrice.toString()).toBe('50.00');
+      expect(cancelledFirst.unitPrice.toString()).toBe('25');
+      expect(cancelledFirst.totalPrice.toString()).toBe('50');
       expect(cancelledSecond.status).toBe(BookingStatus.CANCELLED);
       expect(cancelledSecond.cancelledAt).not.toBeNull();
       expect(unchanged.status).toBe(BookingStatus.CANCELLED);

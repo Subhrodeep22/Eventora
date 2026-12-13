@@ -4,7 +4,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { Event, Prisma } from '@prisma/client';
+import { BookingStatus, Event, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddSeatsDto } from './dto/add-seats.dto';
 import { CreateEventDto } from './dto/create-event.dto';
@@ -206,34 +206,49 @@ export class EventsService {
   }
 
   async remove(id: string): Promise<Event> {
-    const existingEvent = await this.prisma.event.findUnique({
-      where: { id },
-    });
-
-    if (!existingEvent || existingEvent.deletedAt) {
-      throw new NotFoundException('Event not found');
-    }
-
-    try {
-      return await this.prisma.event.update({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        data: {
-          deletedAt: new Date(),
-        },
+    return this.prisma.$transaction(async (tx) => {
+      const existingEvent = await tx.event.findUnique({
+        where: { id },
       });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2025'
-      ) {
+
+      if (!existingEvent || existingEvent.deletedAt) {
         throw new NotFoundException('Event not found');
       }
 
-      throw error;
-    }
+      try {
+        const deletedEvent = await tx.event.update({
+          where: {
+            id,
+            deletedAt: null,
+          },
+          data: {
+            deletedAt: new Date(),
+          },
+        });
+
+        await tx.booking.updateMany({
+          where: {
+            eventId: id,
+            status: BookingStatus.CONFIRMED,
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            cancelledAt: new Date(),
+          },
+        });
+
+        return deletedEvent;
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2025'
+        ) {
+          throw new NotFoundException('Event not found');
+        }
+
+        throw error;
+      }
+    });
   }
 
   async addSeats(id: string, dto: AddSeatsDto): Promise<Event> {

@@ -207,6 +207,8 @@ export function MyBookings() {
         <div className="grid gap-5 lg:grid-cols-2">
           {filteredBookings.map((booking) => {
             const cancelled = booking.status === 'CANCELLED';
+            const cancelledByOrganizer =
+              cancelled && booking.event.deletedAt !== null;
             const image =
               categoryImages[booking.event.category] ?? categoryImages.OTHER;
 
@@ -253,6 +255,11 @@ export function MyBookings() {
                       />
                       <p className="truncate">{booking.event.venue}</p>
                     </div>
+                    {cancelledByOrganizer && (
+                      <p className="mt-3 border-l-2 border-primary pl-3 text-sm font-semibold text-foreground">
+                        Event cancelled by organizer
+                      </p>
+                    )}
                   </div>
                 </div>
 

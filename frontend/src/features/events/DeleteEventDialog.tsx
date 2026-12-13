@@ -126,9 +126,9 @@ export function DeleteEventDialog({
                 <p className="font-display font-bold">{event.name}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
                   This event will be removed from discovery and can no longer
-                  accept new bookings. Existing booking records will remain
-                  preserved, and existing bookings will not be automatically
-                  cancelled.
+                  accept new bookings. Existing confirmed bookings will
+                  automatically be cancelled. Existing cancelled bookings and
+                  their timestamps will remain unchanged.
                 </p>
               </div>
             </div>

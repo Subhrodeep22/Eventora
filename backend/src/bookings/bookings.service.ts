@@ -154,6 +154,28 @@ export class BookingsService {
         throw new ConflictException('Event has already started');
       }
 
+      try {
+        await tx.event.update({
+          where: {
+            id: booking.eventId,
+            deletedAt: null,
+          },
+          data: {
+            seatsAvailable: {
+              increment: 0,
+            },
+          },
+        });
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2025'
+        ) {
+          throw new NotFoundException('Event not found');
+        }
+        throw error;
+      }
+
       const cancellation = await tx.booking.updateMany({
         where: {
           id: bookingId,

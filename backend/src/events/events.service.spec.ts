@@ -295,24 +295,28 @@ describe('EventsService', () => {
 
       expect(result.deletedAt).not.toBeNull();
       expect(prismaMock.event.delete).not.toHaveBeenCalled();
-      expect(prismaMock.event.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: existing.id, deletedAt: null },
-          data: { deletedAt: expect.any(Date) },
-        }),
-      );
-      expect(prismaMock.booking.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            eventId: existing.id,
-            status: BookingStatus.CONFIRMED,
-          },
-          data: {
-            status: BookingStatus.CANCELLED,
-            cancelledAt: expect.any(Date),
-          },
-        }),
-      );
+      const eventCalls = prismaMock.event.update.mock.calls as unknown as Array<
+        [unknown]
+      >;
+      const eventUpdate = eventCalls[0]?.[0] as {
+        where: { id: string; deletedAt: null };
+        data: { deletedAt: unknown };
+      };
+      expect(eventUpdate.where).toEqual({ id: existing.id, deletedAt: null });
+      expect(eventUpdate.data.deletedAt).toBeInstanceOf(Date);
+
+      const bookingCalls = prismaMock.booking.updateMany.mock
+        .calls as unknown as Array<[unknown]>;
+      const bookingUpdate = bookingCalls[0]?.[0] as {
+        where: { eventId: string; status: BookingStatus };
+        data: { status: BookingStatus; cancelledAt: unknown };
+      };
+      expect(bookingUpdate.where).toEqual({
+        eventId: existing.id,
+        status: BookingStatus.CONFIRMED,
+      });
+      expect(bookingUpdate.data.status).toBe(BookingStatus.CANCELLED);
+      expect(bookingUpdate.data.cancelledAt).toBeInstanceOf(Date);
     });
 
     it('rolls back event deletion if confirmed booking cancellation fails', async () => {
@@ -338,18 +342,16 @@ describe('EventsService', () => {
 
       await service.remove(existing.id);
 
-      expect(prismaMock.booking.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            status: BookingStatus.CONFIRMED,
-          }),
-          data: expect.not.objectContaining({
-            tickets: expect.anything(),
-            unitPrice: expect.anything(),
-            totalPrice: expect.anything(),
-          }),
-        }),
-      );
+      const bookingCalls = prismaMock.booking.updateMany.mock
+        .calls as unknown as Array<[unknown]>;
+      const bookingUpdate = bookingCalls[0]?.[0] as {
+        where: { eventId: string; status: BookingStatus };
+        data: Record<string, unknown>;
+      };
+      expect(bookingUpdate.where.status).toBe(BookingStatus.CONFIRMED);
+      expect(bookingUpdate.data).not.toHaveProperty('tickets');
+      expect(bookingUpdate.data).not.toHaveProperty('unitPrice');
+      expect(bookingUpdate.data).not.toHaveProperty('totalPrice');
     });
 
     it('throws NotFoundException when deleting nonexistent or already deleted event', async () => {
