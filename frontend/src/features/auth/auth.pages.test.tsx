@@ -159,8 +159,40 @@ describe('login and registration pages', () => {
         'Create your account and discover experiences worth showing up for.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument();
+  });
+
+  it('shows a concise too-long password error', async () => {
+    const user = userEvent.setup();
+    renderRegistration();
+
+    await user.type(screen.getByLabelText('Name'), 'Morgan Lee');
+    await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
+    await user.type(screen.getByLabelText('Password'), 'a'.repeat(129));
+    await user.type(screen.getByLabelText('Confirm password'), 'a'.repeat(129));
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
     expect(
-      screen.getByText('Use 8-128 characters and no more than 72 bytes.'),
+      await screen.findByText(
+        'Your password is too long. Please choose a shorter password.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('rejects passwords over 72 bytes with a friendly message', async () => {
+    const user = userEvent.setup();
+    renderRegistration();
+
+    await user.type(screen.getByLabelText('Name'), 'Morgan Lee');
+    await user.type(screen.getByLabelText('Email'), 'morgan@example.com');
+    await user.type(screen.getByLabelText('Password'), 'a'.repeat(73));
+    await user.type(screen.getByLabelText('Confirm password'), 'a'.repeat(73));
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(
+      await screen.findByText(
+        'Your password is too long. Please choose a shorter password.',
+      ),
     ).toBeInTheDocument();
   });
 

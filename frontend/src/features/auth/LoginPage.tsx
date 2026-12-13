@@ -81,17 +81,17 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="mb-8">
-        <p className="mb-3 text-sm font-semibold text-primary">Eventora</p>
-        <h1 className="font-display text-4xl font-semibold leading-tight text-[#171717] sm:text-5xl">
+      <div className="mb-5 lg:mb-4">
+        <p className="mb-2 text-sm font-semibold text-primary">Eventora</p>
+        <h1 className="font-display text-4xl font-semibold leading-tight text-[#171717] lg:text-[40px]">
           Welcome back.
         </h1>
-        <p className="mt-3 max-w-[40ch] text-base leading-7 text-[#5a5a57]">
+        <p className="mt-2 max-w-[40ch] text-base leading-6 text-[#5a5a57]">
           Sign in to discover your next unforgettable experience.
         </p>
       </div>
 
-      <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+      <form className="space-y-4" noValidate onSubmit={handleSubmit}>
         {apiError && (
           <div
             aria-live="polite"
@@ -158,12 +158,12 @@ export function LoginPage() {
           )}
         </div>
 
-        <Button className="h-12 w-full" disabled={isSubmitting} type="submit">
+        <Button className="h-11 w-full" disabled={isSubmitting} type="submit">
           {isSubmitting ? 'Signing in...' : 'Sign in'}
         </Button>
       </form>
 
-      <p className="mt-6 text-sm text-muted-foreground">
+      <p className="mt-4 text-sm text-muted-foreground">
         New to Eventora?{' '}
         <Link
           className="font-semibold text-foreground underline-offset-4 hover:underline"

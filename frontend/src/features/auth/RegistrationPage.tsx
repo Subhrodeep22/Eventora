@@ -43,9 +43,11 @@ function getRegistrationErrors(
   if (password.length < 8) {
     errors.password = 'Password must be at least 8 characters';
   } else if (password.length > 128) {
-    errors.password = 'Password must be 128 characters or fewer';
+    errors.password =
+      'Your password is too long. Please choose a shorter password.';
   } else if (passwordByteLength(password) > 72) {
-    errors.password = 'Password must be 72 bytes or fewer';
+    errors.password =
+      'Your password is too long. Please choose a shorter password.';
   }
 
   if (confirmPassword !== password) {
@@ -105,12 +107,12 @@ export function RegistrationPage() {
 
   return (
     <AuthLayout>
-      <div className="mb-7">
-        <p className="mb-3 text-sm font-semibold text-primary">Join Eventora</p>
-        <h1 className="font-display text-4xl font-semibold leading-[1.08] text-[#171717] sm:text-5xl">
+      <div className="mb-4 lg:mb-3">
+        <p className="mb-2 text-sm font-semibold text-primary">Join Eventora</p>
+        <h1 className="font-display text-4xl font-semibold leading-[1.08] text-[#171717] lg:text-[40px]">
           Make memories. Start here.
         </h1>
-        <p className="mt-3 max-w-[44ch] text-base leading-7 text-[#5a5a57]">
+        <p className="mt-2 max-w-[44ch] text-base leading-6 text-[#5a5a57]">
           Create your account and discover experiences worth showing up for.
         </p>
       </div>
@@ -185,7 +187,7 @@ export function RegistrationPage() {
             </button>
           </div>
           <p className="text-sm leading-5 text-[#5a5a57]">
-            Use 8-128 characters and no more than 72 bytes.
+            Use at least 8 characters.
           </p>
           {errors.password && (
             <p className="text-sm text-destructive">{errors.password}</p>
@@ -208,12 +210,12 @@ export function RegistrationPage() {
           )}
         </div>
 
-        <Button className="h-12 w-full" disabled={isSubmitting} type="submit">
+        <Button className="h-11 w-full" disabled={isSubmitting} type="submit">
           {isSubmitting ? 'Creating account...' : 'Create account'}
         </Button>
       </form>
 
-      <p className="mt-5 text-sm text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground">
         Already have an account?{' '}
         <Link
           className="font-semibold text-foreground underline-offset-4 hover:underline"
