@@ -246,14 +246,13 @@ describe('event discovery homepage', () => {
   it('does not let an older stale result overwrite a newer search', async () => {
     let resolveOld: ((events: EventSummary[]) => void) | undefined;
     mockedGetUpcomingEvents.mockResolvedValue([event()]);
-    mockedSearchUpcomingEvents
-      .mockImplementationOnce(
-        () =>
-          new Promise<EventSummary[]>((resolve) => {
+    mockedSearchUpcomingEvents.mockImplementation((_token, filters) =>
+      filters.name === 'new'
+        ? new Promise<EventSummary[]>((resolve) => {
             resolveOld = resolve;
-          }),
-      )
-      .mockResolvedValueOnce([event({ id: 'event-new', name: 'New Result' })]);
+          })
+        : Promise.resolve([event({ id: 'event-new', name: 'New Result' })]),
+    );
     renderPage();
 
     await screen.findByText('Midnight Echoes');

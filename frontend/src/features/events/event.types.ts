@@ -1,6 +1,16 @@
 export type EventCategory =
   'CONCERT' | 'CONFERENCE' | 'SPORTS' | 'THEATRE' | 'OTHER';
 
+export interface EventSearchFilters {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  startDate?: string;
+  endDate?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 export interface EventSummary {
   id: string;
   eventCode: string;

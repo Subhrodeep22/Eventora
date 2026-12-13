@@ -44,6 +44,24 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Development demo events
+
+From `backend/`, seed 12 fictional upcoming events for local development:
+
+```bash
+npm run seed:demo
+```
+
+The demo seed is optional, development-only, and separate from Prisma migrations and admin seeding. It uses deterministic `DEMO-EVT-001` through `DEMO-EVT-012` codes and is safe to rerun: existing demo events are not updated or deleted, existing seat inventory and bookings are preserved, and duplicate records are skipped.
+
+The executable refuses `NODE_ENV=production` and production-like database names. It does not run automatically during migrations or normal application startup.
+
+To verify idempotency against the isolated test database:
+
+```bash
+npm run test:e2e -- demo-seed.e2e-spec.ts
+```
+
 ## Run tests
 
 ```bash

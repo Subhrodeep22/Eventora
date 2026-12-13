@@ -57,7 +57,7 @@ export function AppLayout() {
             <NavLink
               aria-label="Explore"
               className={({ isActive }) =>
-                `relative flex h-[72px] items-center text-sm font-semibold text-[#5a5a57] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:scale-x-0 after:transition-transform ${isActive ? 'text-[#171717] after:scale-x-100' : 'hover:text-[#171717]'}`
+                `relative flex h-[72px] items-center text-sm font-semibold text-muted-foreground after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:scale-x-0 after:transition-transform ${isActive ? 'text-foreground after:scale-x-100' : 'hover:text-foreground'}`
               }
               to="/"
             >
@@ -66,7 +66,7 @@ export function AppLayout() {
             <NavLink
               aria-label="My Bookings"
               className={({ isActive }) =>
-                `relative flex h-[72px] items-center text-sm font-semibold text-[#5a5a57] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:scale-x-0 after:transition-transform ${isActive ? 'text-[#171717] after:scale-x-100' : 'hover:text-[#171717]'}`
+                `relative flex h-[72px] items-center text-sm font-semibold text-muted-foreground after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:scale-x-0 after:transition-transform ${isActive ? 'text-foreground after:scale-x-100' : 'hover:text-foreground'}`
               }
               to="/my-bookings"
             >
@@ -76,7 +76,7 @@ export function AppLayout() {
               <NavLink
                 aria-label="Manage Events"
                 className={({ isActive }) =>
-                  `relative flex h-[72px] items-center text-sm font-semibold text-[#5a5a57] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:scale-x-0 after:transition-transform ${isActive ? 'text-[#171717] after:scale-x-100' : 'hover:text-[#171717]'}`
+                  `relative flex h-[72px] items-center text-sm font-semibold text-muted-foreground after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-primary after:scale-x-0 after:transition-transform ${isActive ? 'text-foreground after:scale-x-100' : 'hover:text-foreground'}`
                 }
                 to="/admin/events"
               >
@@ -144,7 +144,7 @@ export function AppLayout() {
               <NavLink
                 aria-label="Explore mobile"
                 className={({ isActive }) =>
-                  `border-l-2 px-3 py-3 text-sm font-semibold ${isActive ? 'border-primary text-[#171717]' : 'border-transparent text-[#5a5a57]'}`
+                  `border-l-2 px-3 py-3 text-sm font-semibold ${isActive ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground'}`
                 }
                 onClick={closeMobileMenu}
                 to="/"
@@ -154,7 +154,7 @@ export function AppLayout() {
               <NavLink
                 aria-label="My Bookings mobile"
                 className={({ isActive }) =>
-                  `border-l-2 px-3 py-3 text-sm font-semibold ${isActive ? 'border-primary text-[#171717]' : 'border-transparent text-[#5a5a57]'}`
+                  `border-l-2 px-3 py-3 text-sm font-semibold ${isActive ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground'}`
                 }
                 onClick={closeMobileMenu}
                 to="/my-bookings"
@@ -165,7 +165,7 @@ export function AppLayout() {
                 <NavLink
                   aria-label="Manage Events mobile"
                   className={({ isActive }) =>
-                    `border-l-2 px-3 py-3 text-sm font-semibold ${isActive ? 'border-primary text-[#171717]' : 'border-transparent text-[#5a5a57]'}`
+                    `border-l-2 px-3 py-3 text-sm font-semibold ${isActive ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground'}`
                   }
                   onClick={closeMobileMenu}
                   to="/admin/events"

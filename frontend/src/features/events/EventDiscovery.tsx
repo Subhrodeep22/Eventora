@@ -1,9 +1,40 @@
-import { ArrowUpRight, CalendarDays, MapPin, Ticket } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  Building2,
+  Grid2X2,
+  MapPin,
+  Music2,
+  Search,
+  SlidersHorizontal,
+  Theater,
+  Ticket,
+  Trophy,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/auth.context';
-import { getUpcomingEvents } from './events.api';
-import type { EventCategory, EventSummary } from './event.types';
+import { getUpcomingEvents, searchUpcomingEvents } from './events.api';
+import type {
+  EventCategory,
+  EventSearchFilters,
+  EventSummary,
+} from './event.types';
+
+const demoEventImages: Record<string, string> = {
+  'DEMO-EVT-001': '/event-demo-001.jpg',
+  'DEMO-EVT-002': '/event-demo-002.jpg',
+  'DEMO-EVT-003': '/event-demo-003.jpg',
+  'DEMO-EVT-004': '/event-demo-004.jpg',
+  'DEMO-EVT-005': '/event-demo-005.jpg',
+  'DEMO-EVT-006': '/event-demo-006.jpg',
+  'DEMO-EVT-007': '/event-demo-007.jpg',
+  'DEMO-EVT-008': '/event-demo-008.jpg',
+  'DEMO-EVT-009': '/event-demo-009.jpg',
+  'DEMO-EVT-010': '/event-demo-010.jpg',
+  'DEMO-EVT-011': '/event-demo-011.jpg',
+  'DEMO-EVT-012': '/event-demo-012.jpg',
+};
 
 const categoryDetails: Record<EventCategory, { label: string; image: string }> =
   {
@@ -52,6 +83,7 @@ function formatInr(value: number | string): string {
 
 function EventCard({ event }: { event: EventSummary }) {
   const category = categoryDetails[event.category] ?? categoryDetails.OTHER;
+  const eventImage = demoEventImages[event.eventCode] ?? category.image;
   const soldOut = event.seatsAvailable <= 0;
 
   return (
@@ -60,7 +92,7 @@ function EventCard({ event }: { event: EventSummary }) {
         <img
           alt=""
           className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
-          src={category.image}
+          src={eventImage}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-80" />
         <span className="absolute left-4 top-4 border border-white/20 bg-[#171717]/88 px-2.5 py-1 text-[0.68rem] font-bold uppercase text-white">
@@ -102,7 +134,11 @@ function EventCard({ event }: { event: EventSummary }) {
                 : `${event.seatsAvailable} seat${event.seatsAvailable === 1 ? '' : 's'} available`}
             </p>
           </div>
-          <Button className="h-11 shrink-0" disabled={soldOut} type="button">
+          <Button
+            className="h-11 shrink-0 font-bold"
+            disabled={soldOut}
+            type="button"
+          >
             {soldOut ? 'Sold out' : 'Book now'}
             {!soldOut && <ArrowUpRight aria-hidden="true" />}
           </Button>
@@ -112,14 +148,47 @@ function EventCard({ event }: { event: EventSummary }) {
   );
 }
 
+const categoryOptions: Array<{
+  value: EventCategory | undefined;
+  label: string;
+  icon: typeof Grid2X2;
+}> = [
+  { value: undefined, label: 'All events', icon: Grid2X2 },
+  { value: 'CONCERT', label: 'Concerts', icon: Music2 },
+  { value: 'SPORTS', label: 'Sports', icon: Trophy },
+  { value: 'THEATRE', label: 'Theatre', icon: Theater },
+  { value: 'CONFERENCE', label: 'Conferences', icon: Building2 },
+  { value: 'OTHER', label: 'Other', icon: Ticket },
+];
+
 export function EventDiscovery() {
   const { accessToken, handleAuthenticatedRequestFailure } = useAuth();
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const [searchName, setSearchName] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterError, setFilterError] = useState<string | null>(null);
+  const [appliedFilters, setAppliedFilters] = useState<EventSearchFilters>({});
+  const [filterDraft, setFilterDraft] = useState<EventSearchFilters>({});
+  const requestSequence = useRef(0);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setAppliedFilters((current) => {
+        const nextName = searchName.trim();
+        if ((current.name ?? '') === nextName) return current;
+        return { ...current, name: nextName || undefined };
+      });
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [searchName]);
 
   useEffect(() => {
     let active = true;
+    const sequence = ++requestSequence.current;
+    const controller = new AbortController();
 
     async function loadEvents() {
       if (!accessToken) {
@@ -127,13 +196,32 @@ export function EventDiscovery() {
         return;
       }
 
+      setIsLoading(true);
+      setError(null);
+
       try {
-        const response = await getUpcomingEvents(accessToken);
-        if (active) {
+        const hasFilters = Object.values(appliedFilters).some((value) =>
+          typeof value === 'number'
+            ? Number.isFinite(value)
+            : Boolean(typeof value === 'string' ? value.trim() : value),
+        );
+        const response = hasFilters
+          ? await searchUpcomingEvents(
+              accessToken,
+              appliedFilters,
+              controller.signal,
+            )
+          : await getUpcomingEvents(accessToken);
+
+        if (active && sequence === requestSequence.current) {
           setEvents(response);
         }
       } catch (caught) {
-        if (active) {
+        if (
+          active &&
+          sequence === requestSequence.current &&
+          !(caught instanceof DOMException && caught.name === 'AbortError')
+        ) {
           setError(
             caught instanceof Error
               ? caught.message
@@ -144,7 +232,7 @@ export function EventDiscovery() {
           handleAuthenticatedRequestFailure(caught);
         }
       } finally {
-        if (active) {
+        if (active && sequence === requestSequence.current) {
           setIsLoading(false);
         }
       }
@@ -153,8 +241,72 @@ export function EventDiscovery() {
     void loadEvents();
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [accessToken, handleAuthenticatedRequestFailure]);
+  }, [
+    accessToken,
+    appliedFilters,
+    handleAuthenticatedRequestFailure,
+    retryKey,
+  ]);
+
+  const activeFilterCount = Object.values(appliedFilters).filter((value) =>
+    typeof value === 'number'
+      ? Number.isFinite(value)
+      : Boolean(typeof value === 'string' ? value.trim() : value),
+  ).length;
+
+  function selectCategory(category: EventCategory | undefined) {
+    setAppliedFilters((current) => ({
+      ...current,
+      category,
+    }));
+  }
+
+  function openFilters() {
+    setFilterDraft({ ...appliedFilters });
+    setFilterError(null);
+    setFiltersOpen(true);
+  }
+
+  function applyFilters() {
+    const startDate = filterDraft.startDate?.trim();
+    const endDate = filterDraft.endDate?.trim();
+    const minPrice = filterDraft.minPrice;
+    const maxPrice = filterDraft.maxPrice;
+
+    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+      setFilterError('Start date cannot be later than end date.');
+      return;
+    }
+    if (
+      minPrice !== undefined &&
+      maxPrice !== undefined &&
+      minPrice > maxPrice
+    ) {
+      setFilterError('Minimum price cannot exceed maximum price.');
+      return;
+    }
+
+    setFilterError(null);
+    setAppliedFilters((current) => ({
+      ...current,
+      venue: filterDraft.venue?.trim() || undefined,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+      minPrice,
+      maxPrice,
+    }));
+    setFiltersOpen(false);
+  }
+
+  function clearAll() {
+    setSearchName('');
+    setFilterDraft({});
+    setFilterError(null);
+    setAppliedFilters({});
+    setFiltersOpen(false);
+  }
 
   return (
     <div className="min-w-0">
@@ -180,14 +332,205 @@ export function EventDiscovery() {
         </div>
       </section>
 
+      <section className="mb-6" aria-label="Event search">
+        <div className="border border-border bg-card p-3 shadow-[0_10px_30px_rgba(0,0,0,0.07)] sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <label className="relative min-w-0 flex-1">
+              <span className="sr-only">Search events</span>
+              <Search
+                aria-hidden="true"
+                className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                aria-label="Search events"
+                className="h-12 w-full border border-input bg-background pl-11 pr-3 text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
+                onChange={(event) => setSearchName(event.target.value)}
+                placeholder="Search by event name"
+                type="search"
+                value={searchName}
+              />
+            </label>
+            <Button
+              aria-expanded={filtersOpen}
+              className="h-12 shrink-0"
+              onClick={openFilters}
+              type="button"
+              variant="outline"
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="grid size-5 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
+          </div>
+
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+            {categoryOptions.map((option) => {
+              const Icon = option.icon;
+              const selected = appliedFilters.category === option.value;
+              return (
+                <button
+                  aria-pressed={selected}
+                  className={`flex h-10 shrink-0 items-center gap-2 border px-3 text-sm font-semibold transition ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:border-primary/60 hover:text-foreground'}`}
+                  key={option.label}
+                  onClick={() => selectCategory(option.value)}
+                  type="button"
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                  {option.label}
+                </button>
+              );
+            })}
+            {activeFilterCount > 0 && (
+              <button
+                className="h-10 shrink-0 px-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                onClick={clearAll}
+                type="button"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
+
+          {filtersOpen && (
+            <div
+              className="mt-3 border-t border-border pt-4"
+              role="dialog"
+              aria-label="Event filters"
+            >
+              {filterError && (
+                <div
+                  className="mb-3 border-l-2 border-destructive bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                  role="alert"
+                >
+                  {filterError}
+                </div>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="text-sm font-semibold text-foreground">
+                  Venue
+                  <input
+                    className="mt-2 h-10 w-full border border-input bg-background px-3 font-normal text-foreground outline-none focus:border-ring"
+                    onChange={(event) =>
+                      setFilterDraft((current) => ({
+                        ...current,
+                        venue: event.target.value,
+                      }))
+                    }
+                    value={filterDraft.venue ?? ''}
+                  />
+                </label>
+                <label className="text-sm font-semibold text-foreground">
+                  Start date
+                  <input
+                    className="mt-2 h-10 w-full border border-input bg-background px-3 font-normal text-foreground outline-none focus:border-ring"
+                    onChange={(event) =>
+                      setFilterDraft((current) => ({
+                        ...current,
+                        startDate: event.target.value,
+                      }))
+                    }
+                    type="date"
+                    value={filterDraft.startDate ?? ''}
+                  />
+                </label>
+                <label className="text-sm font-semibold text-foreground">
+                  End date
+                  <input
+                    className="mt-2 h-10 w-full border border-input bg-background px-3 font-normal text-foreground outline-none focus:border-ring"
+                    onChange={(event) =>
+                      setFilterDraft((current) => ({
+                        ...current,
+                        endDate: event.target.value,
+                      }))
+                    }
+                    type="date"
+                    value={filterDraft.endDate ?? ''}
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-sm font-semibold text-foreground">
+                    Minimum price
+                    <input
+                      className="mt-2 h-10 w-full border border-input bg-background px-3 font-normal text-foreground outline-none focus:border-ring"
+                      min="0"
+                      onChange={(event) =>
+                        setFilterDraft((current) => ({
+                          ...current,
+                          minPrice:
+                            event.target.value === ''
+                              ? undefined
+                              : Number(event.target.value),
+                        }))
+                      }
+                      type="number"
+                      value={filterDraft.minPrice ?? ''}
+                    />
+                  </label>
+                  <label className="text-sm font-semibold text-foreground">
+                    Maximum price
+                    <input
+                      className="mt-2 h-10 w-full border border-input bg-background px-3 font-normal text-foreground outline-none focus:border-ring"
+                      min="0"
+                      onChange={(event) =>
+                        setFilterDraft((current) => ({
+                          ...current,
+                          maxPrice:
+                            event.target.value === ''
+                              ? undefined
+                              : Number(event.target.value),
+                        }))
+                      }
+                      type="number"
+                      value={filterDraft.maxPrice ?? ''}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <button
+                  className="h-10 px-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                  onClick={clearAll}
+                  type="button"
+                >
+                  Clear all
+                </button>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => setFiltersOpen(false)}
+                    type="button"
+                    variant="outline"
+                  >
+                    Close
+                  </Button>
+                  <Button onClick={applyFilters} type="button">
+                    Apply filters
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       <section aria-labelledby="upcoming-events-heading">
         <div className="mb-5 flex items-end justify-between gap-4">
-          <h2
-            className="font-display text-2xl font-semibold text-foreground sm:text-3xl"
-            id="upcoming-events-heading"
-          >
-            Upcoming events
-          </h2>
+          <div>
+            <h2
+              className="font-display text-2xl font-semibold text-foreground sm:text-3xl"
+              id="upcoming-events-heading"
+            >
+              {activeFilterCount > 0 ? 'Search results' : 'Upcoming events'}
+            </h2>
+            {!isLoading && !error && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {events.length} {events.length === 1 ? 'event' : 'events'} found
+              </p>
+            )}
+          </div>
         </div>
 
         {isLoading && (
@@ -202,10 +545,18 @@ export function EventDiscovery() {
 
         {error && !isLoading && (
           <div
-            className="border-l-2 border-destructive bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            className="flex items-center justify-between gap-4 border-l-2 border-destructive bg-destructive/5 px-4 py-3 text-sm text-destructive"
             role="alert"
           >
-            {error}
+            <span>{error}</span>
+            <Button
+              onClick={() => setRetryKey((key) => key + 1)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              Retry
+            </Button>
           </div>
         )}
 
@@ -216,11 +567,25 @@ export function EventDiscovery() {
                 <Ticket aria-hidden="true" className="size-5" />
               </span>
               <p className="mt-4 font-display text-xl font-semibold text-foreground">
-                No upcoming events
+                {activeFilterCount > 0
+                  ? 'No events found'
+                  : 'No upcoming events'}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                New nights and gatherings are added regularly.
+                {activeFilterCount > 0
+                  ? 'Try a broader search or remove a filter.'
+                  : 'New nights and gatherings are added regularly.'}
               </p>
+              {activeFilterCount > 0 && (
+                <Button
+                  className="mt-5"
+                  onClick={clearAll}
+                  type="button"
+                  variant="outline"
+                >
+                  Reset search
+                </Button>
+              )}
             </div>
           </div>
         )}
