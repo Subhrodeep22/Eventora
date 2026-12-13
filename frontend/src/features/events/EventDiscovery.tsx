@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/auth.context';
 import { getUpcomingEvents, searchUpcomingEvents } from './events.api';
+import { BookingDialog } from '@/features/bookings/BookingDialog';
 import type {
   EventCategory,
   EventSearchFilters,
@@ -81,9 +82,16 @@ function formatInr(value: number | string): string {
   }).format(amount);
 }
 
-function EventCard({ event }: { event: EventSummary }) {
+function EventCard({
+  event,
+  eventImage,
+  onBook,
+}: {
+  event: EventSummary;
+  eventImage: string;
+  onBook: (event: EventSummary) => void;
+}) {
   const category = categoryDetails[event.category] ?? categoryDetails.OTHER;
-  const eventImage = demoEventImages[event.eventCode] ?? category.image;
   const soldOut = event.seatsAvailable <= 0;
 
   return (
@@ -137,6 +145,7 @@ function EventCard({ event }: { event: EventSummary }) {
           <Button
             className="h-11 shrink-0 font-bold"
             disabled={soldOut}
+            onClick={() => onBook(event)}
             type="button"
           >
             {soldOut ? 'Sold out' : 'Book now'}
@@ -167,6 +176,7 @@ export function EventDiscovery() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
   const [searchName, setSearchName] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterError, setFilterError] = useState<string | null>(null);
@@ -298,6 +308,11 @@ export function EventDiscovery() {
       maxPrice,
     }));
     setFiltersOpen(false);
+  }
+
+  function handleBooked() {
+    setSelectedEvent(null);
+    setRetryKey((key) => key + 1);
   }
 
   function clearAll() {
@@ -593,11 +608,36 @@ export function EventDiscovery() {
         {!isLoading && !error && events.length > 0 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {events.map((event) => (
-              <EventCard event={event} key={event.id} />
+              <EventCard
+                event={event}
+                eventImage={
+                  demoEventImages[event.eventCode] ??
+                  categoryDetails[event.category]?.image ??
+                  '/event-other.jpg'
+                }
+                key={event.id}
+                onBook={setSelectedEvent}
+              />
             ))}
           </div>
         )}
       </section>
+
+      {selectedEvent && (
+        <BookingDialog
+          accessToken={accessToken ?? ''}
+          event={selectedEvent}
+          eventImage={
+            demoEventImages[selectedEvent.eventCode] ??
+            categoryDetails[selectedEvent.category]?.image ??
+            '/event-other.jpg'
+          }
+          handleAuthenticatedRequestFailure={handleAuthenticatedRequestFailure}
+          onBooked={handleBooked}
+          onClose={() => setSelectedEvent(null)}
+          open
+        />
+      )}
     </div>
   );
 }

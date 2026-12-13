@@ -1,7 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '@/lib/api-client';
 import type { EventSummary } from '@/features/events/event.types';
 import { BookingDialog } from './BookingDialog';
 import { bookEvent } from './bookings.api';
@@ -112,9 +111,8 @@ describe('BookingDialog', () => {
   });
 
   it('prevents duplicate submissions while pending', async () => {
-    const user = userEvent.setup();
     let resolveBooking!: (value: unknown) => void;
-    vi.mocked(bookEvent).mockImplementation(
+    const submitBooking = vi.fn(
       () =>
         new Promise((resolve) => {
           resolveBooking = resolve;
@@ -128,22 +126,40 @@ describe('BookingDialog', () => {
         onClose={vi.fn()}
         onBooked={vi.fn()}
         open
+        submitBooking={submitBooking}
       />,
     );
 
     const confirm = screen.getByRole('button', { name: 'Confirm booking' });
-    await user.click(confirm);
-    await user.click(confirm);
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
 
-    expect(bookEvent).toHaveBeenCalledTimes(1);
-    resolveBooking({});
+    expect(submitBooking).toHaveBeenCalledTimes(1);
+    resolveBooking({
+      id: 'booking-1',
+      eventId: event.id,
+      userId: 'user-1',
+      tickets: 1,
+      unitPrice: '1499.00',
+      totalPrice: '1499.00',
+      status: 'CONFIRMED',
+      bookedAt: '2026-12-13T10:00:00.000Z',
+      cancelledAt: null,
+      event,
+    });
+    await waitFor(() =>
+      expect(screen.getByText('Booking confirmed')).toBeInTheDocument(),
+    );
   });
 
   it('shows insufficient inventory errors and preserves quantity', async () => {
     const user = userEvent.setup();
-    vi.mocked(bookEvent).mockRejectedValue(
-      new ApiError('Insufficient available seats', 409),
-    );
+    const submitBooking = vi.fn(async () => {
+      throw {
+        status: 409,
+        message: 'Insufficient available seats',
+      };
+    });
 
     render(
       <BookingDialog
@@ -152,6 +168,7 @@ describe('BookingDialog', () => {
         onClose={vi.fn()}
         onBooked={vi.fn()}
         open
+        submitBooking={submitBooking}
       />,
     );
 
@@ -167,7 +184,12 @@ describe('BookingDialog', () => {
   it('invalidates an authenticated 401 and preserves the dialog quantity', async () => {
     const user = userEvent.setup();
     const handleAuthenticatedRequestFailure = vi.fn();
-    vi.mocked(bookEvent).mockRejectedValue(new ApiError('Unauthorized', 401));
+    const submitBooking = vi.fn(async () => {
+      throw {
+        status: 401,
+        message: 'Unauthorized',
+      };
+    });
 
     render(
       <BookingDialog
@@ -177,6 +199,7 @@ describe('BookingDialog', () => {
         onClose={vi.fn()}
         onBooked={vi.fn()}
         open
+        submitBooking={submitBooking}
       />,
     );
 
