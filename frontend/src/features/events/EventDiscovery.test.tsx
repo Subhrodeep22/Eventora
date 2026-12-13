@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthContextValue } from '@/features/auth/auth.context';
+import { ApiError } from '@/lib/api-client';
 import type { EventSummary } from './event.types';
 import { EventDiscovery } from './EventDiscovery';
 
@@ -68,7 +69,10 @@ function renderPage() {
 }
 
 describe('event discovery homepage', () => {
-  beforeEach(() => mockedGetUpcomingEvents.mockReset());
+  beforeEach(() => {
+    mockedGetUpcomingEvents.mockReset();
+    vi.mocked(auth.handleAuthenticatedRequestFailure).mockReset();
+  });
 
   it('renders the compact discovery hero and upcoming events', async () => {
     mockedGetUpcomingEvents.mockResolvedValue([event()]);
@@ -128,5 +132,16 @@ describe('event discovery homepage', () => {
     renderPage();
 
     expect(await screen.findByText('No upcoming events')).toBeInTheDocument();
+  });
+
+  it('delegates authenticated 401 errors to session invalidation', async () => {
+    const unauthorized = new ApiError('Unauthorized', 401);
+    mockedGetUpcomingEvents.mockRejectedValue(unauthorized);
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unauthorized');
+    expect(auth.handleAuthenticatedRequestFailure).toHaveBeenCalledWith(
+      unauthorized,
+    );
   });
 });

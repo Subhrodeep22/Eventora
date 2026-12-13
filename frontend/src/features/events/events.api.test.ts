@@ -43,4 +43,5 @@ describe('events API wrapper', () => {
       token: 'fixture-token',
     });
   });
+
 });

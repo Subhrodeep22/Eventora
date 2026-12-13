@@ -77,6 +77,22 @@ describe('API client', () => {
     expect(new Headers(init?.headers).has('Authorization')).toBe(false);
   });
 
+  it('converts an authenticated 401 response into a typed API error', async () => {
+    fetchMock.mockResolvedValue(
+      response('{"statusCode":401,"message":"Unauthorized"}', 401),
+    );
+
+    const error = await get('/events', { token: 'expired-token' }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 401,
+      message: 'Unauthorized',
+    });
+  });
+
   it('converts a backend string message into a typed API error', async () => {
     fetchMock.mockResolvedValue(
       response('{"statusCode":409,"message":"Email already registered"}', 409),
