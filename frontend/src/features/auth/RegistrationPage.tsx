@@ -107,9 +107,12 @@ export function RegistrationPage() {
     <AuthLayout>
       <div className="mb-7">
         <p className="mb-3 text-sm font-semibold text-primary">Join Eventora</p>
-        <h1 className="font-display text-4xl font-semibold leading-[1.08] sm:text-5xl">
-          Your next great experience starts here.
+        <h1 className="font-display text-4xl font-semibold leading-[1.08] text-[#171717] sm:text-5xl">
+          Make memories. Start here.
         </h1>
+        <p className="mt-3 max-w-[44ch] text-base leading-7 text-[#5a5a57]">
+          Create your account and discover experiences worth showing up for.
+        </p>
       </div>
 
       <form className="space-y-4" noValidate onSubmit={handleSubmit}>
@@ -130,6 +133,7 @@ export function RegistrationPage() {
             autoComplete="name"
             id="register-name"
             onChange={(event) => setName(event.target.value)}
+            placeholder="Morgan Lee"
             value={name}
           />
           {errors.name && (
@@ -145,6 +149,7 @@ export function RegistrationPage() {
             id="register-email"
             inputMode="email"
             onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
             type="email"
             value={email}
           />
@@ -162,6 +167,7 @@ export function RegistrationPage() {
               className="pr-12"
               id="register-password"
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="Create a password"
               type={showPassword ? 'text' : 'password'}
               value={password}
             />
@@ -178,6 +184,9 @@ export function RegistrationPage() {
               )}
             </button>
           </div>
+          <p className="text-sm leading-5 text-[#5a5a57]">
+            Use 8-128 characters and no more than 72 bytes.
+          </p>
           {errors.password && (
             <p className="text-sm text-destructive">{errors.password}</p>
           )}
@@ -190,6 +199,7 @@ export function RegistrationPage() {
             autoComplete="new-password"
             id="register-confirm-password"
             onChange={(event) => setConfirmPassword(event.target.value)}
+            placeholder="Repeat your password"
             type="password"
             value={confirmPassword}
           />

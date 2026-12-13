@@ -54,6 +54,19 @@ describe('login and registration pages', () => {
     registerMock.mockReset();
   });
 
+  it('renders the login heading and supporting copy', () => {
+    renderLogin();
+
+    expect(
+      screen.getByRole('heading', { name: 'Welcome back.' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Sign in to discover your next unforgettable experience.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('logs in successfully and navigates to the preserved destination', async () => {
     loginMock.mockResolvedValue({
       accessToken: 'fixture-token',
@@ -133,6 +146,22 @@ describe('login and registration pages', () => {
     expect(password).toHaveAttribute('type', 'text');
     await user.click(screen.getByRole('button', { name: 'Hide password' }));
     expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('renders registration copy and password requirements', () => {
+    renderRegistration();
+
+    expect(
+      screen.getByRole('heading', { name: 'Make memories. Start here.' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Create your account and discover experiences worth showing up for.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Use 8-128 characters and no more than 72 bytes.'),
+    ).toBeInTheDocument();
   });
 
   it('registers successfully and redirects to login', async () => {

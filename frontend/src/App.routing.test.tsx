@@ -81,7 +81,7 @@ describe('application routing and route protection', () => {
     renderRoute('/register', makeAuth());
     expect(
       screen.getByRole('heading', {
-        name: 'Your next great experience starts here.',
+        name: 'Make memories. Start here.',
       }),
     ).toBeInTheDocument();
   });

@@ -83,9 +83,12 @@ export function LoginPage() {
     <AuthLayout>
       <div className="mb-8">
         <p className="mb-3 text-sm font-semibold text-primary">Eventora</p>
-        <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">
+        <h1 className="font-display text-4xl font-semibold leading-tight text-[#171717] sm:text-5xl">
           Welcome back.
         </h1>
+        <p className="mt-3 max-w-[40ch] text-base leading-7 text-[#5a5a57]">
+          Sign in to discover your next unforgettable experience.
+        </p>
       </div>
 
       <form className="space-y-5" noValidate onSubmit={handleSubmit}>
@@ -131,6 +134,7 @@ export function LoginPage() {
               className="pr-12"
               id="login-password"
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
               type={showPassword ? 'text' : 'password'}
               value={password}
             />
